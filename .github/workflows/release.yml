@@ -114,6 +114,12 @@ jobs:
       attestations: write
       id-token: write
     steps:
+      # gh resolves the target repository from the git context for `gh release ...`;
+      # without a checkout it has no repo to talk to ("not a git repository"). The
+      # published files come from the build artifact, but the release commands still
+      # need to know which repository they are operating on.
+      - uses: actions/checkout@v4
+
       - name: download build artifact
         uses: actions/download-artifact@v4
         with:
