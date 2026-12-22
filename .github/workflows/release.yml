@@ -140,15 +140,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
+          # three states: nothing there / a draft left unpublished by a previous run /
+          # already published. Only an already-published release skips the rest; a draft
+          # gets refreshed and published.
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::release $TAG already exists -- skipping (re-run with force to re-cut)"
+            if [ "$(gh release view "$TAG" --json isDraft -q '.isDraft')" = "false" ]; then
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              echo "::warning::release $TAG is already published -- nothing to do (use force to re-cut)"
+            else
+              echo "published=false" >> "$GITHUB_OUTPUT"
+              echo "release $TAG exists as a draft -- will refresh and publish it"
+            fi
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: generate release notes
-        if: steps.existing.outputs.exists != 'true'
+        if: steps.existing.outputs.published != 'true'
         run: |
           {
             echo "## OnePlus 9R (lemonades) kernel -- ${{ steps.tag.outputs.tag }}"
@@ -166,35 +176,46 @@ jobs:
             echo "- \`*.zip\` (package) -- full bundle: boot image, AnyKernel3 zip, BakaSU manager, SUSFS module, README, checksums"
             echo "- \`boot_*.img\` -- stock boot image repacked around the new kernel (fastboot flash boot)"
             echo "- \`AnyKernel3_*.zip\` -- the same kernel as an AK3 flashable zip (TropsiFlasher / recovery)"
-            echo "- \`SHASUMS256.txt\` -- checksums (attested below)"
+            echo "- \`SHASUMS256.txt\` -- checksums"
           } > release-notes.md
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: create draft release
-        if: steps.existing.outputs.exists != 'true'
+        if: steps.existing.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          gh release create "$TAG" \
-            --title "Kernel $TAG" \
-            --notes-file release-notes.md \
-            --draft \
-            release-assets/*
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # a draft already exists (a previous run that did not publish): refresh its
+            # notes and assets instead of failing on "release already exists"
+            gh release edit "$TAG" --notes-file release-notes.md
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" \
+              --title "Kernel $TAG" \
+              --notes-file release-notes.md \
+              --draft \
+              release-assets/*
+          fi
 
       - name: attest build artifacts
-        if: steps.existing.outputs.exists != 'true'
+        if: steps.existing.outputs.published != 'true'
+        # Best-effort: attestation is not available on user-owned private repos, and a
+        # missing attestation must not hold up the release.
+        continue-on-error: true
         uses: actions/attest@v4
         with:
           subject-checksums: release-assets/SHASUMS256.txt
 
       - name: publish release
-        if: steps.existing.outputs.exists != 'true'
+        if: steps.existing.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          # flip the draft to published; the assets and attestation are already on it
+          # flip the draft to published; the assets (and attestation, when available)
+          # are already on it
           gh release edit "$TAG" --draft=false
           echo "published: $TAG"
 
@@ -205,8 +226,8 @@ jobs:
             echo "### result"
             echo "- tag: \`${{ steps.tag.outputs.tag }}\`"
             echo "- build: ${{ needs.build.result }}"
-            if [ "${{ steps.existing.outputs.exists }}" = "true" ]; then
-              echo "- release: skipped (already exists; use force to re-cut)"
+            if [ "${{ steps.existing.outputs.published }}" = "true" ]; then
+              echo "- release: already published (skipped; use force to re-cut)"
             else
               echo "- release: cut and published"
             fi
