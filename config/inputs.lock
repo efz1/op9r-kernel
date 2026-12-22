@@ -1,0 +1,79 @@
+# config/inputs.lock -- every build input. Both 00_fetch.sh and 10_build.sh source this.
+# Override any value with an environment variable of the same name.
+#
+# Two inputs TRACK UPSTREAM (resolve to latest at fetch time): BakaSU and the
+# NonGKI SUSFS backport. The rest are pinned. The values under "baseline" are
+# what this repo was set up with; they are the fallback if resolution fails.
+#
+# ---------------------------------------------------------------------------
+# Kernel source -- the tree the device is known to boot (Tropsi-X "Stock",
+# i.e. the source of release r1). Pinned; later commits touch vdso32 in a way
+# this toolchain rejects.
+KERNEL_REPO="https://github.com/TropsPk/Tropsi_X_Kernel_SM8250.git"
+KERNEL_REF="585d35ad52cd0e5d9670b27702c562dec2801be6"
+#
+# ---------------------------------------------------------------------------
+# Toolchain -- official AOSP prebuilts. The branch holds the exact versions.
+# clang-r416183b lives inside the clang/host/linux-x86 tree.
+CLANG_REPO="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86"
+GCC64_REPO="https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9"
+GCC32_REPO="https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9"
+TOOLCHAIN_REF="android12L-release"
+#
+# ---------------------------------------------------------------------------
+# Root solution -- BakaSU (KernelSU fork). TRACKS UPSTREAM: "latest" resolves to
+# the newest BakaSU release at fetch time (kernel + manager come from the same
+# release, so their version codes stay matched). Baseline: v1.0.0 == KSU 35341.
+KSU_REPO="https://github.com/Baka-SU/BakaSU.git"
+KSU_REF="latest"
+KSU_MANAGER_URL="latest"
+# baseline / fallback if the latest release cannot be resolved:
+KSU_REF_FALLBACK="v1.0.0"
+KSU_MANAGER_URL_FALLBACK="https://github.com/Baka-SU/BakaSU/releases/download/v1.0.0/BakaSU_v1.0.0_35341-arm64-v8a-release.apk"
+#
+# ---------------------------------------------------------------------------
+# SUSFS -- the 4.19 backport. TRACKS UPSTREAM from the NonGKI repos: 00_fetch.sh
+# clones them and refreshes patches/ to their latest, so the build always uses the
+# current backport. patches/ (committed) is the baseline snapshot. Baseline: v2.4.0.
+NONGKI_BUILD_REPO="https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd.git"
+NONGKI_BUILD_REF="mainline"
+NONGKI_PATCHES_REPO="https://github.com/JackA1ltman/NonGKI_Kernel_Patches.git"
+NONGKI_PATCHES_REF="op_kernel"
+#
+# ---------------------------------------------------------------------------
+# SUSFS userspace module (the ksu_susfs tool). Pinned companion; bump it when the
+# backport moves to a new major if the tool ever needs it.
+SUSFS_MODULE_URL="https://github.com/sidex15/susfs4ksu-module/releases/download/v1.5.2%2B_R28/ksu_module_susfs_1.5.2%2B.zip"
+#
+# ---------------------------------------------------------------------------
+# LSM -- Baseband Guard (anti-brick protection), kept from the base kernel.
+BBG_REPO="https://github.com/vc-teahouse/Baseband-guard.git"
+BBG_REF="48d9fdea643bcb41d204541400e9d8656b97a54f"
+#
+# ---------------------------------------------------------------------------
+# AnyKernel3 packer (the one Tropsi ships for this device family).
+AK3_REPO="https://github.com/TropsPk/OP8_AnyKernel3.git"
+AK3_REF="fce293f9bdaa215a732b582ba565b0a18930c370"
+#
+# ---------------------------------------------------------------------------
+# stock boot image -- the ONE input that cannot be regenerated from source.
+# Its ramdisk / dtb / DTB-container / vbmeta / footer are OnePlus binaries.
+# The build reads the stock identity (uname, /proc/version, /proc/config.gz)
+# and repacks its sections around the new kernel.
+#
+# Source: the luk1337/oplus_archive release for LE2101 (OnePlus 9R) OOS 14.0.0.601.
+# Hosted as a zstd asset (boot.img.zst, ~20.7 MB); 00_fetch.sh downloads it,
+# verifies it, and decompresses it to inputs/boot.img (96 MiB). Keeping the
+# compressed .zst as the hosted artifact stays well under GitHub's 100 MB limit.
+BOOT_IMG_URL="https://github.com/luk1337/oplus_archive/releases/download/LE2101_14.0.0.601%28EX01%29/boot.img.zst"
+BOOT_IMG_ZST_SHA256="c1ae2649b92c11909ebb91646e28239f0c99fbc2609747ed77139fb312cfbbd6"
+BOOT_IMG_SHA256="467aa68b1bfee6bbfed0240e97642900e4842c87c06940565f3a8c45ed18708e"
+#
+# ---------------------------------------------------------------------------
+# kheaders mtime reproducibility (see scripts/fix_kheaders_tar.py).
+# gen_kheaders.sh tars the headers with cpio copy times, so every build would
+# differ. We pin them: by default every entry gets KHEADERS_EPOCH (fully
+# reproducible, no external reference). Set KHEADERS_REF to a past boot image
+# to reproduce that artifact's exact tar mtimes instead.
+KHEADERS_EPOCH="1700000000"
+KHEADERS_REF=""

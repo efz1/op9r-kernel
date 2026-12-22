@@ -1,0 +1,28 @@
+# fetched / generated at build time -- never committed
+/kernel/
+/toolchain/
+/ksu/
+/misc/
+/ak3/
+/inputs/
+/archives/
+/upstream/
+/work/
+/build/
+/dist/
+/package/
+/ccache/
+/SOURCES.txt
+/.resolved.env
+
+# NOTE: patches/ IS committed -- it is the SUSFS baseline snapshot. 00_fetch.sh
+# refreshes it from the NonGKI upstream at fetch time, so the working tree tracks
+# latest while git keeps the committed baseline.
+
+# editor / OS noise
+*.swp
+.DS_Store
+
+# python bytecode
+__pycache__/
+*.pyc

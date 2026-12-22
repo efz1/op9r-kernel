@@ -1,0 +1,207 @@
+name: release
+
+# Monthly kernel release for OnePlus 9R (lemonades).
+#
+# Two upstreams are tracked and rebuilt once a month:
+#   * BakaSU         -- newest release (kernel root + manager come from the same
+#                       release, so their version codes stay matched)
+#   * SUSFS backport -- newest NonGKI 4.19 backport (synced into patches/)
+# Everything else (kernel tree, toolchain, boot image) is pinned in
+# config/inputs.lock.
+#
+# The build IS the gate. If the tracked versions no longer compile together, the
+# build fails and no release is cut -- the failure is the evidence, not a
+# pre-check. Flow mirrors a standard release pipeline:
+#   build -> draft -> attest -> publish.
+
+on:
+  schedule:
+    - cron: "0 3 1 * *"          # 1st of each month, 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Cut a release even if one already exists for this tag"
+        type: boolean
+        default: false
+      ksu_ref:
+        description: "Override the BakaSU ref (tag/commit/branch); empty = latest release"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A monthly build is deterministic and worth finishing; never cancel a running
+  # one just because another was dispatched.
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h
+
+      # Cache the pinned, heavy inputs (toolchain + kernel tree + ccache). The two
+      # TRACKED inputs (BakaSU, NonGKI) are deliberately NOT cached -- they are
+      # re-fetched to latest every run, which is the whole point of tracking them.
+      - name: cache pinned inputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            toolchain
+            kernel
+            ccache
+          key: op9r-inputs-${{ runner.os }}-${{ hashFiles('config/inputs.lock') }}
+          restore-keys: |
+            op9r-inputs-${{ runner.os }}-
+
+      - name: host dependencies
+        run: bash scripts/01_hostdeps.sh
+
+      - name: fetch inputs (track BakaSU + NonGKI upstream)
+        env:
+          KSU_REF: ${{ inputs.ksu_ref }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/00_fetch.sh
+
+      - name: build
+        run: bash scripts/10_build.sh
+
+      - name: package
+        run: bash scripts/20_package.sh
+
+      - name: collect release assets
+        run: |
+          mkdir -p upload
+          # the complete delivery bundle, plus the two files people grab on their own
+          cp package/*.zip upload/
+          cp dist/boot_*.img dist/AnyKernel3_*.zip upload/
+          cp dist/BUILD_INFO.txt dist/SHA256SUMS dist/0001-kernel-changes.diff upload/
+          # a checksum manifest for attestation (actions/attest consumes this)
+          ( cd upload && sha256sum ./* | sort > SHASUMS256.txt )
+          ls -la upload
+
+      - name: upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: op9r-release
+          path: upload/
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: cut release
+    needs: build
+    # Only cut a release when the build succeeded. A failed build means the
+    # tracked BakaSU/SUSFS no longer pair up -- that is the signal, and there is
+    # deliberately no release to inspect afterwards.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - name: download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: op9r-release
+          path: release-assets
+
+      - name: determine tag
+        id: tag
+        run: |
+          TAG="v$(date -u +%Y.%m.%d)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release tag: $TAG"
+
+      - name: check for an existing release
+        id: existing
+        if: ${{ inputs.force != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::release $TAG already exists -- skipping (re-run with force to re-cut)"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: generate release notes
+        if: steps.existing.outputs.exists != 'true'
+        run: |
+          {
+            echo "## OnePlus 9R (lemonades) kernel -- ${{ steps.tag.outputs.tag }}"
+            echo
+            echo "Monthly build. Tracks upstream **BakaSU** and the **NonGKI SUSFS 4.19 backport**;"
+            echo "kernel tree, toolchain and stock boot image are pinned."
+            echo
+            echo "### What is in this build"
+            echo
+            echo '```'
+            cat release-assets/BUILD_INFO.txt
+            echo '```'
+            echo
+            echo "### Files"
+            echo "- \`*.zip\` (package) -- full bundle: boot image, AnyKernel3 zip, BakaSU manager, SUSFS module, README, checksums"
+            echo "- \`boot_*.img\` -- stock boot image repacked around the new kernel (fastboot flash boot)"
+            echo "- \`AnyKernel3_*.zip\` -- the same kernel as an AK3 flashable zip (TropsiFlasher / recovery)"
+            echo "- \`SHASUMS256.txt\` -- checksums (attested below)"
+          } > release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: create draft release
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh release create "$TAG" \
+            --title "Kernel $TAG" \
+            --notes-file release-notes.md \
+            --draft \
+            release-assets/*
+
+      - name: attest build artifacts
+        if: steps.existing.outputs.exists != 'true'
+        uses: actions/attest@v4
+        with:
+          subject-checksums: release-assets/SHASUMS256.txt
+
+      - name: publish release
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # flip the draft to published; the assets and attestation are already on it
+          gh release edit "$TAG" --draft=false
+          echo "published: $TAG"
+
+      - name: summary
+        if: always()
+        run: |
+          {
+            echo "### result"
+            echo "- tag: \`${{ steps.tag.outputs.tag }}\`"
+            echo "- build: ${{ needs.build.result }}"
+            if [ "${{ steps.existing.outputs.exists }}" = "true" ]; then
+              echo "- release: skipped (already exists; use force to re-cut)"
+            else
+              echo "- release: cut and published"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
