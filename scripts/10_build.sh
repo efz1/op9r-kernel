@@ -59,6 +59,7 @@ SUSFS_PATCH="$W/patches/susfs_patch_to_4.19.patch"
 SUSFS_FIX="$W/patches/susfs_fixed.patch"
 HOOKS_SH="$W/patches/susfs_inline_hook_patches.sh"
 CLEAN_HOOK="$W/patches/clean_hook.sh"
+TRIKEY_PATCH="$W/patches/trikey_irq_balance.patch"
 BBG="$W/misc/Baseband-guard"
 AK3="$W/ak3/OP8_AnyKernel3"
 KSU_DIR="$W/ksu/BakaSU-$(echo "$KSU_REF" | tr '/' '_')"
@@ -76,7 +77,7 @@ need() { [ -e "$1" ] || die "missing input: $1 (run scripts/00_fetch.sh)"; }
 first_banner() { ( set +o pipefail; strings -n 20 "$1" | grep -m1 '^Linux version' ); }
 
 for p in "$KSUTREE/.git" "$CLANG/bin/clang" "$GCC64/bin/aarch64-linux-android-ld" "$GCC32/bin/arm-linux-androideabi-ld" \
-         "$W/ksu/BakaSU/.git" "$SUSFS_PATCH" "$SUSFS_FIX" "$HOOKS_SH" "$CLEAN_HOOK" "$AK3/anykernel.sh" "$STOCK_BOOT_IMG"; do
+         "$W/ksu/BakaSU/.git" "$SUSFS_PATCH" "$SUSFS_FIX" "$HOOKS_SH" "$CLEAN_HOOK" "$TRIKEY_PATCH" "$AK3/anykernel.sh" "$STOCK_BOOT_IMG"; do
   need "$p"
 done
 if [ "$ENABLE_BBG" = 1 ]; then need "$BBG/setup.sh"; fi
@@ -172,6 +173,16 @@ bad fs/read_write.c ksu_vfs_read_hook;       bad drivers/input/input.c ksu_input
 bad fs/exec.c ksu_execveat_hook;             bad fs/read_write.c ksu_init_rc_hook
 bad fs/stat.c ksu_init_rc_hook
 echo "   all 8 required hooks present, no incompatible hooks"
+
+# ==============================================================================
+log "7b. tri_state_key IRQ depth fix"
+patch -p1 --no-backup-if-mismatch -N < "$TRIKEY_PATCH" > "$BUILD/trikey_fix.log" 2>&1
+if grep -q "FAILED\|Hunk.*FAILED" "$BUILD/trikey_fix.log"; then
+  die "tri_state_key IRQ fix did not apply: $(cat "$BUILD/trikey_fix.log")"
+fi
+grep -q "irqs_disabled" drivers/misc/tri_state_key/oplus_tri_key.h || die "trikey patch missing irqs_disabled field"
+grep -q "tri_key_irq_lock" drivers/misc/tri_state_key/oplus_tri_key.c || die "trikey patch missing spinlock"
+echo "   applied cleanly"
 
 # ==============================================================================
 if [ "$ENABLE_BBG" = 1 ]; then

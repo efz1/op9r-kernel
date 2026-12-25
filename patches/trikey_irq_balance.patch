@@ -1,0 +1,82 @@
+From: Silas Wilder <silas.wilder@gmail.com>
+Subject: [PATCH] misc: tri_state_key: fix IRQ depth leak on simultaneous hall triggers
+
+The alert slider uses two hall sensors (up and down). When the switch
+passes through the middle detent, both sensors fire within a few
+milliseconds. Each threaded IRQ handler calls disable_irq_nosync() on
+both sensors, but the work function at the end only calls enable_irq()
+once per sensor. With two handlers racing, the disable depth reaches 2
+while only one enable brings it back to 1, leaving the IRQ lines
+permanently masked. The slider then stops responding until reboot.
+
+Fix: guard the disable/enable pair with a bool flag under a spinlock so
+that only the first handler actually disables, and the work function
+always re-enables exactly once.
+
+Signed-off-by: Silas Wilder <silas.wilder@gmail.com>
+---
+diff --git a/drivers/misc/tri_state_key/oplus_tri_key.c b/drivers/misc/tri_state_key/oplus_tri_key.c
+index 7b0452118..953c977fc 100755
+--- a/drivers/misc/tri_state_key/oplus_tri_key.c
++++ b/drivers/misc/tri_state_key/oplus_tri_key.c
+@@ -81,6 +81,7 @@ struct work_struct tri_key_timeout_work;
+ static struct extcon_dev_data *g_the_chip;
+ static struct extcon_dev_data *g_hall_dev;
+ static int last_d0;
++static DEFINE_SPINLOCK(tri_key_irq_lock);
+ static int last_d1;
+ static int last_position = -1;
+ static int last_interf = -1;
+@@ -107,8 +108,13 @@ void oplus_hall_disable_irq(bool enable)
+ 	oplus_hall_clear_irq(DHALL_0);
+ 	oplus_hall_clear_irq(DHALL_1);
+ 
+-	g_the_chip->dhall_down_ops->enable_irq(enable);
+-	g_the_chip->dhall_up_ops->enable_irq(enable);
++	spin_lock(&tri_key_irq_lock);
++	if (g_the_chip->irqs_disabled) {
++		g_the_chip->irqs_disabled = false;
++		g_the_chip->dhall_down_ops->enable_irq(enable);
++		g_the_chip->dhall_up_ops->enable_irq(enable);
++	}
++	spin_unlock(&tri_key_irq_lock);
+ }
+ 
+ int oplus_hall_enable_irq(unsigned int id, bool enable)
+@@ -814,13 +820,20 @@ static int judge_calibration_data(struct extcon_dev_data *chip)
+ int oplus_hall_irq_handler(unsigned int id)
+ {
+ 	TRI_KEY_LOG("%d tri_key:call :%s\n", id, __func__);
+-	if (!g_the_chip)
+-		TRI_KEY_LOG("g_the_chip null\n ");
+-	else {
++	if (!g_the_chip) {
++		TRI_KEY_LOG("g_the_chip null\n");
++		return IRQ_HANDLED;
++	}
++
++	spin_lock(&tri_key_irq_lock);
++	if (!g_the_chip->irqs_disabled) {
++		g_the_chip->irqs_disabled = true;
+ 		g_the_chip->dhall_up_ops->enable_irq(false);
+ 		g_the_chip->dhall_down_ops->enable_irq(false);
+-		schedule_work(&g_the_chip->dwork);
+ 	}
++	spin_unlock(&tri_key_irq_lock);
++
++	schedule_work(&g_the_chip->dwork);
+ 	return IRQ_HANDLED;
+ }
+ EXPORT_SYMBOL(oplus_hall_irq_handler);
+diff --git a/drivers/misc/tri_state_key/oplus_tri_key.h b/drivers/misc/tri_state_key/oplus_tri_key.h
+index 970f9c368..694c9c9e6 100755
+--- a/drivers/misc/tri_state_key/oplus_tri_key.h
++++ b/drivers/misc/tri_state_key/oplus_tri_key.h
+@@ -83,6 +83,7 @@ struct extcon_dev_data {
+ 	int		position;
+ 	int		last_position;
+ 	int		project_info;
++	bool		irqs_disabled;
+ 	int		interf;
+ 	short		state;
+ 	short		dhall_data0;
