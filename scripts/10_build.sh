@@ -133,6 +133,7 @@ CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
 CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
 CONFIG_KSU_SUSFS_SUS_MAP=y
 CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
+CONFIG_SECURITY_DMESG_RESTRICT=y
 EOF
 if [ "$ENABLE_BBG" = 1 ]; then echo "CONFIG_BBG=y" >> "$DEFCONFIG"; fi
 echo "   defconfig lines: $(grep -c . "$DEFCONFIG")"
@@ -275,7 +276,7 @@ MK=(make -C "$K" O="$OUT" CC="ccache clang" LD_COMPAT=arm-linux-androideabi-ld.b
 sed -i 's|^tar -Jcf \$tarfile -C \$cpio_dir/ . > /dev/null$|tar -Jcf \$tarfile -C \$cpio_dir/ . > /dev/null\npython3 \$OP9R_SCRIPTS/fix_kheaders_tar.py \$tarfile \$OP9R_KHEADERS_EPOCH \$OP9R_KHEADERS_REF|' kernel/gen_kheaders.sh
 grep -q "fix_kheaders_tar.py" kernel/gen_kheaders.sh || die "gen_kheaders.sh fixer hook failed"
 
-for s in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y CONFIG_KSU_SUSFS_SPOOF_UNAME=y CONFIG_KALLSYMS_ALL=y; do
+for s in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y CONFIG_KSU_SUSFS_SPOOF_UNAME=y CONFIG_KALLSYMS_ALL=y CONFIG_SECURITY_DMESG_RESTRICT=y; do
   grep -q "^$s$" "$OUT/.config" || die "$s not set in .config"
 done
 if [ "$ENABLE_BBG" = 1 ]; then grep -q '^CONFIG_BBG=y$' "$OUT/.config" || die "CONFIG_BBG not set"; fi
