@@ -1,0 +1,41 @@
+From cc945eaab8d500db5f48a00c9e7f7bff91876e94 Mon Sep 17 00:00:00 2001
+From: Al Viro <viro@zeniv.linux.org.uk>
+Date: Mon, 10 Dec 2018 15:34:12 -0500
+Subject: [PATCH 361/779] UPSTREAM: selinux; don't open-code a loop in
+ sb_finish_set_opts()
+
+Reviewed-by: David Howells <dhowells@redhat.com>
+Change-Id: I3655d04731ebb636217c9ab5bcb1fbac8f04ce8f
+Signed-off-by: Al Viro <viro@zeniv.linux.org.uk>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit a1c2634bd3a653e6db550ecd873f2fcc52c3ce5d]
+[op9r-kernel: prerequisite of LineageOS commit 767086f9593b]
+---
+ security/selinux/hooks.c | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 4cac878eb4659..b2fb30967bbc1 100755
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -592,10 +592,9 @@ static int sb_finish_set_opts(struct super_block *sb)
+ 	   during get_sb by a pseudo filesystem that directly
+ 	   populates itself. */
+ 	spin_lock(&sbsec->isec_lock);
+-next_inode:
+-	if (!list_empty(&sbsec->isec_head)) {
++	while (!list_empty(&sbsec->isec_head)) {
+ 		struct inode_security_struct *isec =
+-				list_entry(sbsec->isec_head.next,
++				list_first_entry(&sbsec->isec_head,
+ 					   struct inode_security_struct, list);
+ 		struct inode *inode = isec->inode;
+ 		list_del_init(&isec->list);
+@@ -607,7 +606,6 @@ static int sb_finish_set_opts(struct super_block *sb)
+ 			iput(inode);
+ 		}
+ 		spin_lock(&sbsec->isec_lock);
+-		goto next_inode;
+ 	}
+ 	spin_unlock(&sbsec->isec_lock);
+ out:

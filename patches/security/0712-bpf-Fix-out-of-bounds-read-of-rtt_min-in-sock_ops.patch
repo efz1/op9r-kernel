@@ -1,0 +1,154 @@
+From 2ab6c4576dbddd27399bd44f87eae042939f4c7c Mon Sep 17 00:00:00 2001
+From: Jiayuan Chen <jiayuan.chen@linux.dev>
+Date: Thu, 3 Sep 2026 18:09:20 +0800
+Subject: [PATCH 712/779] bpf: Fix out-of-bounds read of rtt_min in sock_ops
+
+[ Upstream commit 75f8cf22463d82bb1fb0239a3d485fc8f4c8ef03 ]
+
+A sockops prog reading skops->rtt_min never checks the sk type: on the
+tcp_conn_request() path sock_ops->sk is a request_sock (non-full), and the
+ctx rewrite casts it to a tcp_sock (full) and reads rtt_min past the end of
+the request_sock, returning dirty adjacent memory.
+
+	SEC("sockops")
+	int prog(struct bpf_sock_ops *skops)
+	{
+		switch (skops->op) {
+		case BPF_SOCK_OPS_RWND_INIT:
+			leak = skops->rtt_min;   /* reads the request_sock OOB */
+		...
+		}
+	}
+
+For instance one such read returned rtt_min=0xffff8881, the high half of a
+leaked kernel pointer.
+
+Guarding that cast is exactly what SOCK_OPS_GET_FIELD() does -- it checks
+is_locked_tcp_sock and returns 0 when sock_ops->sk is not a locked full
+socket. Every other tcp_sock field in sock_ops goes through it; rtt_min is
+the only one open-coded, so it skips the check.
+
+Read rtt_min through SOCK_OPS_GET_FIELD() too. rtt_min is a bit special:
+it is a struct minmax and we only want the current min, so pass
+rtt_min.s[0].v. That is equivalent to the old hand-computed offset
+
+	offsetof(struct tcp_sock, rtt_min) + sizeof_field(struct minmax_sample, t)
+
+(s[0] sits at rtt_min + 0 and .v at + sizeof(.t), i.e. what minmax_get()
+returns), so the loaded field is unchanged and only the full-sock guard is
+added. The two BUILD_BUG_ON()s that protected the hand-computed offset
+are no longer needed.
+
+Before patch:
+
+	0: r1 = *(u64 *)(r1 +0)      ; r1 = skops->sk
+	1: r1 = *(u32 *)(r1 +2324)   ; ((tcp_sock *)sk)->rtt_min.s[0].v
+
+After patch:
+
+	0: *(u64 *)(r1 +56) = r9
+	1: r9 = *(u8 *)(r1 +50)      ; is_locked_tcp_sock
+	2: if r9 == 0 goto pc+4      ; not a locked full sock -> 0
+	3: r9 = *(u64 *)(r1 +56)
+	4: r1 = *(u64 *)(r1 +0)      ; r1 = skops->sk
+	5: r1 = *(u32 *)(r1 +2324)   ; rtt_min.s[0].v
+	6: goto pc+2
+	7: r9 = *(u64 *)(r1 +56)
+	8: r1 = 0
+
+Fixes: 44f0e43037d3 ("bpf: Add support for reading sk_state and more")
+Reported-by: VEGA <vega@nebusec.ai>
+Signed-off-by: Jiayuan Chen <jiayuan.chen@linux.dev>
+Reviewed-by: Emil Tsalapatis <emil@etsalapatis.com>
+Link: https://lore.kernel.org/r/20260903100921.113374-1-jiayuan.chen@linux.dev
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[uli: guard uses 4.19's is_fullsock (no is_locked_tcp_sock field);
+ sock_ops_get_field definition moved above the switch since 4.19 defines it
+ after the rtt_min case; field_sizeof instead of sizeof_field.]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit c73877f0920642acef4526157b4e2d25192e1265]
+---
+ net/core/filter.c | 57 +++++++++++++++++++----------------------------
+ 1 file changed, 23 insertions(+), 34 deletions(-)
+
+diff --git a/net/core/filter.c b/net/core/filter.c
+index 7204cb3c26a01..ee38ff5186a23 100644
+--- a/net/core/filter.c
++++ b/net/core/filter.c
+@@ -6459,6 +6459,28 @@ static u32 sock_ops_convert_ctx_access(enum bpf_access_type type,
+ 	struct bpf_insn *insn = insn_buf;
+ 	int off;
+ 
++/* Helper macro for adding read access to tcp_sock or sock fields. */
++#define SOCK_OPS_GET_FIELD(BPF_FIELD, OBJ_FIELD, OBJ)			      \
++	do {								      \
++		BUILD_BUG_ON(FIELD_SIZEOF(OBJ, OBJ_FIELD) >		      \
++			     FIELD_SIZEOF(struct bpf_sock_ops, BPF_FIELD));   \
++		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(			      \
++						struct bpf_sock_ops_kern,     \
++						is_fullsock),		      \
++				      si->dst_reg, si->src_reg,		      \
++				      offsetof(struct bpf_sock_ops_kern,      \
++					       is_fullsock));		      \
++		*insn++ = BPF_JMP_IMM(BPF_JEQ, si->dst_reg, 0, 2);	      \
++		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(			      \
++						struct bpf_sock_ops_kern, sk),\
++				      si->dst_reg, si->src_reg,		      \
++				      offsetof(struct bpf_sock_ops_kern, sk));\
++		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(OBJ,		      \
++						       OBJ_FIELD),	      \
++				      si->dst_reg, si->dst_reg,		      \
++				      offsetof(OBJ, OBJ_FIELD));	      \
++	} while (0)
++
+ 	switch (si->off) {
+ 	case offsetof(struct bpf_sock_ops, op) ...
+ 	     offsetof(struct bpf_sock_ops, replylong[3]):
+@@ -6602,42 +6624,9 @@ static u32 sock_ops_convert_ctx_access(enum bpf_access_type type,
+ 		break;
+ 
+ 	case offsetof(struct bpf_sock_ops, rtt_min):
+-		BUILD_BUG_ON(FIELD_SIZEOF(struct tcp_sock, rtt_min) !=
+-			     sizeof(struct minmax));
+-		BUILD_BUG_ON(sizeof(struct minmax) <
+-			     sizeof(struct minmax_sample));
+-
+-		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(
+-						struct bpf_sock_ops_kern, sk),
+-				      si->dst_reg, si->src_reg,
+-				      offsetof(struct bpf_sock_ops_kern, sk));
+-		*insn++ = BPF_LDX_MEM(BPF_W, si->dst_reg, si->dst_reg,
+-				      offsetof(struct tcp_sock, rtt_min) +
+-				      FIELD_SIZEOF(struct minmax_sample, t));
++		SOCK_OPS_GET_FIELD(rtt_min, rtt_min.s[0].v, struct tcp_sock);
+ 		break;
+ 
+-/* Helper macro for adding read access to tcp_sock or sock fields. */
+-#define SOCK_OPS_GET_FIELD(BPF_FIELD, OBJ_FIELD, OBJ)			      \
+-	do {								      \
+-		BUILD_BUG_ON(FIELD_SIZEOF(OBJ, OBJ_FIELD) >		      \
+-			     FIELD_SIZEOF(struct bpf_sock_ops, BPF_FIELD));   \
+-		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(			      \
+-						struct bpf_sock_ops_kern,     \
+-						is_fullsock),		      \
+-				      si->dst_reg, si->src_reg,		      \
+-				      offsetof(struct bpf_sock_ops_kern,      \
+-					       is_fullsock));		      \
+-		*insn++ = BPF_JMP_IMM(BPF_JEQ, si->dst_reg, 0, 2);	      \
+-		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(			      \
+-						struct bpf_sock_ops_kern, sk),\
+-				      si->dst_reg, si->src_reg,		      \
+-				      offsetof(struct bpf_sock_ops_kern, sk));\
+-		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(OBJ,		      \
+-						       OBJ_FIELD),	      \
+-				      si->dst_reg, si->dst_reg,		      \
+-				      offsetof(OBJ, OBJ_FIELD));	      \
+-	} while (0)
+-
+ /* Helper macro for adding write access to tcp_sock or sock fields.
+  * The macro is called with two registers, dst_reg which contains a pointer
+  * to ctx (context) and src_reg which contains the value that should be

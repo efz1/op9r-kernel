@@ -1,0 +1,789 @@
+# patches/security/series.txt -- manifest of the LineageOS security backport series
+#
+# 779 patches: 559 HIGH-class security fixes (+ MED/LOW fixes and prerequisites)
+# Format: <patch>  <class>  <LineageOS commit>  <subject>
+#   class        : priority class from the LineageOS log triage (HIGH/MED/LOW = security relevance,
+#                 HIGH first; PREREQ = dependency needed by a HIGH fix; PRESENT/HANDPORT as noted)
+#   LineageOS commit : upstream android_kernel_oneplus_sm8250 commit the patch came from
+#                 (trailer "[op9r-kernel: ...]" in each patch); "hand-port" = adapted to 4.19
+# Patches are applied in numeric order by scripts/apply_security_patches.sh.
+# Generated from work/series2 (branch security) = Tropsi-X Stock e35451c + this series.
+0001-memcg-add-refcnt-for-pcpu-stock-to-avoid-UAF-problem.patch	HIGH	cherry-pick	9e46a20397f443d02d6c6f1a72077370e8cbc8da	memcg: add refcnt for pcpu stock to avoid UAF problem
+0002-ext4-avoid-allocating-blocks-from-corrupted-group-in.patch	HIGH	cherry-pick	21f8cfe79f776287459343e9cfa6055af61328ea	ext4: avoid allocating blocks from corrupted group in
+0003-ext4-avoid-allocating-blocks-from-corrupted-group-in.patch	HIGH	cherry-pick	5a6dcc4ad0f7f7fa8e8d127b5526e7c5f2d38a43	ext4: avoid allocating blocks from corrupted group in
+0004-ipv6-sr-fix-possible-use-after-free-and-null-ptr-der.patch	HIGH	cherry-pick	953f42934533c151f440cd32390044d2396b87aa	ipv6: sr: fix possible use-after-free and
+0005-netlink-Fix-kernel-infoleak-after-free-in-__skb_data.patch	HIGH	cherry-pick	ec343a55b687a452f5e87f3b52bf9f155864df65	netlink: Fix kernel-infoleak-after-free in
+0006-Bluetooth-Avoid-potential-use-after-free-in-hci_erro.patch	HIGH	cherry-pick	e0b278650f07acf2e0932149183458468a731c03	Bluetooth: Avoid potential use-after-free in
+0007-Bluetooth-Enforce-validation-on-max-value-of-connect.patch	MED	cherry-pick	4debb1e930570f20caa59d815c50a89fa33124d7	Bluetooth: Enforce validation on max value of
+0008-wifi-nl80211-reject-iftype-change-with-mesh-ID-chang.patch	HIGH	cherry-pick	d38d31bbbb9dc0d4d71a45431eafba03d0bc150d	wifi: nl80211: reject iftype change with mesh ID
+0009-lan78xx-enable-auto-speed-configuration-for-LAN7850-.patch	LOW	cherry-pick	750e313184ea9f6866a8131c13be44f946881951	lan78xx: enable auto speed configuration for LAN7850
+0010-net-usb-lan78xx-Remove-lots-of-set-but-unused-ret-va.patch	LOW	cherry-pick	7585522bf089bfebb7bbd22fddb5495f16f250c9	net: usb: lan78xx: Remove lots of set but unused
+0011-lan78xx-Fix-white-space-and-style-issues.patch	LOW	cherry-pick	09a8c3e4e79157bd3358bc9f0fab1517ae8ad884	lan78xx: Fix white space and style issues
+0012-lan78xx-Add-missing-return-code-checks.patch	LOW	cherry-pick	20ccd52bd3b5e1323e58a1049d7d5285650c6c64	lan78xx: Add missing return code checks
+0013-lan78xx-Fix-partial-packet-errors-on-suspend-resume.patch	LOW	cherry-pick	242c4cd0d906f6f8708c0214b0c926b109f63168	lan78xx: Fix partial packet errors on suspend/resume
+0014-lan78xx-Fix-race-conditions-in-suspend-resume-handli.patch	HIGH	cherry-pick	513cfa1886cd2a06658410b788236522c2a69583	lan78xx: Fix race conditions in suspend/resume
+0015-net-lan78xx-fix-runtime-PM-count-underflow-on-link-s.patch	HIGH	cherry-pick	575689f40b415299864bf1826d03e71d3d807c73	net: lan78xx: fix runtime PM count underflow on link
+0016-net-ipv6-avoid-possible-UAF-in-ip6_route_mpath_notif.patch	HIGH	cherry-pick	31ea5bcc7d4cd1423de6be327a2c034725704136	net/ipv6: avoid possible UAF in
+0017-timekeeping-Fix-cross-timestamp-interpolation-on-cou.patch	HIGH	cherry-pick	3c22ef22761ab15b1c32ea5997859c0719fdc14d	timekeeping: Fix cross-timestamp interpolation on
+0018-sock_diag-annotate-data-races-around-sock_diag_handl.patch	HIGH	cherry-pick	cffd4a7c975848e2bb7c577e5c814a0d2bc9efd4	sock_diag: annotate data-races around
+0019-af_unix-Annotate-data-race-of-gc_in_progress-in-wait.patch	HIGH	cherry-pick	0c41412330b8804ec9829ecb929a21d8cc2e06c5	af_unix: Annotate data-race of gc_in_progress in
+0020-Bluetooth-hci_core-Fix-possible-buffer-overflow.patch	HIGH	cherry-pick	6d5a9d4a7bcbb7534ce45a18a52e7bd23e69d8ac	Bluetooth: hci_core: Fix possible buffer overflow
+0021-bpf-Fix-hashtab-overflow-check-on-32-bit-arches.patch	HIGH	cherry-pick	33ec04cadb77605b71d9298311919303d390c4d5	bpf: Fix hashtab overflow check on 32-bit arches
+0022-tcp-fix-incorrect-parameter-validation-in-the-do_tcp.patch	MED	cherry-pick	d909b53ff5b8f005b474b4417ee271f5a4adca94	tcp: fix incorrect parameter validation in the
+0023-l2tp-fix-incorrect-parameter-validation-in-the-pppol.patch	MED	cherry-pick	51a7e05fbca612ae1f09f62dfe21957380b8546d	l2tp: fix incorrect parameter validation in the
+0024-udp-fix-incorrect-parameter-validation-in-the-udp_li.patch	MED	cherry-pick	f21612ee652c08b4a5a0bb11528035f57935fae1	udp: fix incorrect parameter validation in the
+0025-quota-code-cleanup-for-__dquot_alloc_space.patch	LOW	cherry-pick	d9e4ab12b60a49204435102f8120c0d3e62583f1	quota: code cleanup for __dquot_alloc_space()
+0026-quota-check-time-limit-when-back-out-space-inode-cha.patch	MED	cherry-pick	e87ed533e7a6167f4a5e1b0fdbf21784acf115cc	quota: check time limit when back out space/inode
+0027-fat-fix-uninitialized-field-in-nostale-filehandles.patch	HIGH	cherry-pick	9840d1897e28f8733cc1e38f97e044f987dc0a63	fat: fix uninitialized field in nostale filehandles
+0028-vt-fix-unicode-buffer-corruption-when-deleting-chara.patch	HIGH	cherry-pick	fc7dfe3d123f00e720be80b920da287810a1f37d	vt: fix unicode buffer corruption when deleting
+0029-USB-core-Fix-deadlock-in-usb_deauthorize_interface.patch	HIGH	cherry-pick	8cbdd324b41528994027128207fae8100dff094f	USB: core: Fix deadlock in
+0030-tcp-properly-terminate-timers-for-kernel-sockets.patch	HIGH	cherry-pick	93f0133b9d589cc6e865f254ad9be3e9d8133f50	tcp: properly terminate timers for kernel sockets
+0031-ipv6-Fix-infinite-recursion-in-fib6_dump_done.patch	HIGH	cherry-pick	9472d07cd095cbd3294ac54c42f304a38fbe9bfe	ipv6: Fix infinite recursion in fib6_dump_done().
+0032-ASoC-ops-Fix-wraparound-for-mask-in-snd_soc_get_vols.patch	HIGH	cherry-pick	a6f9bd4aee2c96d597b765af5f3a61a2b8d8e98c	ASoC: ops: Fix wraparound for mask in
+0033-Bluetooth-Fix-memory-leak-in-hci_req_sync_complete.patch	HIGH	cherry-pick	89a32741f4217856066c198a4a7267bcdd1edd67	Bluetooth: Fix memory leak in hci_req_sync_complete()
+0034-ipv6-fix-race-condition-between-ipv6_get_ifaddr-and-.patch	HIGH	cherry-pick	b4b3b69a19016d4e7fbdbd1dbcc184915eb862e1	ipv6: fix race condition between ipv6_get_ifaddr and
+0035-tun-limit-printing-rate-when-illegal-packet-received.patch	MED	cherry-pick	68459b8e3ee554ce71878af9eb69659b9462c588	tun: limit printing rate when illegal packet received
+0036-fs-sysfs-Fix-reference-leak-in-sysfs_break_active_pr.patch	MED	cherry-pick	f28bba37fe244889b81bb5c508d3f6e5c6e342c5	fs: sysfs: Fix reference leak in
+0037-serial-core-Provide-port-lock-wrappers.patch	HIGH	cherry-pick	dcc8ed283f841e217ad23a65453f7b8c6068d6c5	serial: core: Provide port lock wrappers
+0038-Bluetooth-Fix-type-of-len-in-l2cap-sco-_sock_getsock.patch	HIGH	cherry-pick	92d26492b4acdc05a3ad1f7795b6cae91292b00d	Bluetooth: Fix type of len in
+0039-net-mark-racy-access-on-sk-sk_rcvbuf.patch	HIGH	cherry-pick	9e7538cb8131946817218f793ceb334c63cfcdb8	net: mark racy access on sk->sk_rcvbuf
+0040-tcp-remove-redundant-check-on-tskb.patch	LOW	cherry-pick	6f7082e284ec3fa32694e5704da510194229ef12	tcp: remove redundant check on tskb
+0041-tcp-defer-shutdown-SEND_SHUTDOWN-for-TCP_SYN_RECV-so.patch	HIGH	cherry-pick	34e41a031fd7523bf1cd00a2adca2370aebea270	tcp: defer shutdown(SEND_SHUTDOWN) for TCP_SYN_RECV
+0042-tcp-Use-refcount_inc_not_zero-in-tcp_twsk_unique.patch	HIGH	cherry-pick	84546cc1aeeb4df3e444b18a4293c9823f974be9	tcp: Use refcount_inc_not_zero() in
+0043-Bluetooth-l2cap-fix-null-ptr-deref-in-l2cap_chan_tim.patch	HIGH	cherry-pick	e137e2ba96e51902dc2878131823a96bf8e638ae	Bluetooth: l2cap: fix null-ptr-deref in
+0044-rtnetlink-Correct-nested-IFLA_VF_VLAN_LIST-attribute.patch	MED	cherry-pick	8ac69ff2d0d5be9734c4402de932aa3dc8549c1a	rtnetlink: Correct nested IFLA_VF_VLAN_LIST attribute
+0045-ipv6-fib6_rules-avoid-possible-NULL-dereference-in-f.patch	HIGH	cherry-pick	4a5a573387da6a6b23a4cc62147453ff1bc32afa	ipv6: fib6_rules: avoid possible NULL dereference in
+0046-usb-gadget-f_fs-Fix-a-race-condition-when-processing.patch	HIGH	cherry-pick	af3f22e07de457965352950d1a535edbf84444f0	usb: gadget: f_fs: Fix a race condition when
+0047-net-fix-out-of-bounds-access-in-ops_init.patch	HIGH	cherry-pick	3cdc34d76c4f777579e28ad373979d36c030cfd3	net: fix out-of-bounds access in ops_init
+0048-dm-limit-the-number-of-targets-and-parameter-size-ar.patch	MED	cherry-pick	1ddc0c3f4996c4ca1216ede1fa7699a803204590	dm: limit the number of targets and parameter size
+0049-ring-buffer-Fix-a-race-between-readers-and-resize-ch.patch	HIGH	cherry-pick	b50932ea673b5a089a4bb570a8a868d95c72854e	ring-buffer: Fix a race between readers and resize
+0050-ecryptfs-Fix-buffer-size-for-tag-66-packet.patch	HIGH	cherry-pick	1c125b9287e58f364d82174efb167414b92b11f1	ecryptfs: Fix buffer size for tag 66 packet
+0051-af_unix-Fix-data-races-in-unix_release_sock-unix_str.patch	HIGH	cherry-pick	fca6072e1a7b1e709ada5604b951513b89b4bd0a	af_unix: Fix data races in
+0052-ipv6-sr-fix-incorrect-unregister-order.patch	HIGH	cherry-pick	d55cf7ced48c5054a79829a0b14203710006a277	ipv6: sr: fix incorrect unregister order
+0053-ipv6-sr-fix-invalid-unregister-error-path.patch	HIGH	cherry-pick	10610575a3ac2a702bf5c57aa931beaf847949c7	ipv6: sr: fix invalid unregister error path
+0054-stm-class-Fix-a-double-free-in-stm_register_device.patch	HIGH	cherry-pick	6cc30ef8eb6d8f8d6df43152264bbf8835d99931	stm class: Fix a double free in stm_register_device()
+0055-netfilter-nfnetlink_queue-acquire-rcu_read_lock-in-i.patch	HIGH	cherry-pick	8658bd777cbfcb0c13df23d0ea120e70517761b9	netfilter: nfnetlink_queue: acquire rcu_read_lock()
+0056-ALSA-timer-Set-lower-bound-of-start-tick-time.patch	HIGH	cherry-pick	68396c825c43664b20a3a1ba546844deb2b4e48f	ALSA: timer: Set lower bound of start tick time
+0057-ext4-fix-mb_cache_entry-s-e_refcnt-leak-in-ext4_xatt.patch	HIGH	cherry-pick	9ad75e78747b5a50dc5a52f0f8e92e920a653f16	ext4: fix mb_cache_entry's e_refcnt leak in
+0058-af_unix-Annotate-data-race-of-sk-sk_state-in-unix_in.patch	HIGH	cherry-pick	5c91a2f308cabf7cc0e30997455ac15926199987	af_unix: Annotate data-race of sk->sk_state in
+0059-af_unix-Annotate-data-races-around-sk-sk_state-in-se.patch	HIGH	cherry-pick	7cd9dd08be2482bd1015642b61d97a187af5a774	af_unix: Annotate data-races around sk->sk_state in
+0060-af_unix-Annotate-data-race-of-net-unx.sysctl_max_dgr.patch	HIGH	cherry-pick	f5cf5e139ec736f1ac18cda8d5e5fc80d7eef787	af_unix: Annotate data-race of
+0061-usb-gadget-f_fs-Fix-race-between-aio_cancel-and-AIO-.patch	HIGH	cherry-pick	f71a53148ce34898fef099b75386a3a9f4449311	usb: gadget: f_fs: Fix race between aio_cancel() and
+0062-Input-try-trimming-too-long-modalias-strings.patch	HIGH	cherry-pick	d9bbbbf1a2cac25fafa44ba09d2ab8f5365c0a06	Input: try trimming too long modalias strings
+0063-tcp-fix-race-in-tcp_v6_syn_recv_sock.patch	HIGH	cherry-pick	06f208ae0670ef97b0bf253a5523863e113026b6	tcp: fix race in tcp_v6_syn_recv_sock()
+0064-Bluetooth-L2CAP-Fix-rejecting-L2CAP_CONN_PARAM_UPDAT.patch	HIGH	cherry-pick	a1f9c8328219b9bb2c29846d6c74ea981e60b5a7	Bluetooth: L2CAP: Fix rejecting
+0065-drivers-core-synchronize-really_probe-and-dev_uevent.patch	HIGH	cherry-pick	bb3641a5831789d83a58a39ed4a928bcbece7080	drivers: core: synchronize really_probe() and
+0066-ipv6-prevent-possible-NULL-dereference-in-rt6_probe.patch	HIGH	cherry-pick	f0cda984e4e634b221dbf9642b8ecc5b4806b41e	ipv6: prevent possible NULL dereference in
+0067-xfrm6-check-ip6_dst_idev-return-value-in-xfrm6_get_s.patch	HIGH	cherry-pick	c71761292d4d002a8eccb57b86792c4e3b3eb3c7	xfrm6: check ip6_dst_idev() return value in
+0068-pinctrl-fix-deadlock-in-create_pinctrl-when-handling.patch	HIGH	cherry-pick	e65a0dc2e85efb28e182aca50218e8a056d0ce04	pinctrl: fix deadlock in create_pinctrl() when
+0069-ipv6-annotate-some-data-races-around-sk-sk_prot.patch	HIGH	cherry-pick	13bda7ac5801f501bed6e21717dbf3b0df773847	ipv6: annotate some data-races around sk->sk_prot
+0070-ipv6-Fix-data-races-around-sk-sk_prot.patch	HIGH	cherry-pick	fda6d62642a9c544a293d7ad7cb058f8c7f8f3dd	ipv6: Fix data races around sk->sk_prot.
+0071-tcp-Fix-data-races-around-icsk-icsk_af_ops.patch	HIGH	cherry-pick	5bb642cc3355ffd3c8bca0a8bd8e6e65bcc2091c	tcp: Fix data races around icsk->icsk_af_ops.
+0072-tcp_metrics-validate-source-addr-length.patch	MED	cherry-pick	19d997b59fa1fd7a02e770ee0881c0652b9c32c9	tcp_metrics: validate source addr length
+0073-bonding-Fix-out-of-bounds-read-in-bond_option_arp_ip.patch	HIGH	cherry-pick	6a8a4fd082c439e19fede027e80c79bc4c84bb8e	bonding: Fix out-of-bounds read in
+0074-inet_diag-Initialize-pad-field-in-struct-inet_diag_r.patch	HIGH	cherry-pick	7094a5fd20ab66028f1da7f06e0f2692d70346f9	inet_diag: Initialize pad field in struct
+0075-usb-gadget-configfs-Prevent-OOB-read-write-in-usb_st.patch	HIGH	cherry-pick	a444c3fc264119801575ab086e03fb4952f23fd0	usb: gadget: configfs: Prevent OOB read/write in
+0076-USB-core-Fix-duplicate-endpoint-bug-by-clearing-rese.patch	HIGH	cherry-pick	d8418fd083d1b90a6c007cf8dcf81aeae274727b	USB: core: Fix duplicate endpoint bug by clearing
+0077-tcp-fix-incorrect-undo-caused-by-DSACK-of-TLP-retran.patch	LOW	cherry-pick	83f5eb01c4beb9741bc1600bcd8b6e94a1774abe	tcp: fix incorrect undo caused by DSACK of TLP
+0078-tcp-refactor-tcp_retransmit_timer.patch	LOW	cherry-pick	e5a1f7427f97bde4bda73c02106c3bde87696f8f	tcp: refactor tcp_retransmit_timer()
+0079-net-tcp-fix-unexcepted-socket-die-when-snd_wnd-is-0.patch	LOW	cherry-pick	faa0a1fc2a0bb510b2381a5c7aa5b46e9a83d64a	net: tcp: fix unexcepted socket die when snd_wnd is 0
+0080-tcp-use-signed-arithmetic-in-tcp_rtx_probe0_timed_ou.patch	LOW	cherry-pick	0fe6516462392ffe355a45a1ada8d264a783430f	tcp: use signed arithmetic in
+0081-tcp-avoid-too-many-retransmit-packets.patch	HIGH	cherry-pick	7bb7670f92bfbd05fc41a8f9a8f358b7ffed65f4	tcp: avoid too many retransmit packets
+0082-SUNRPC-Fix-RPC-client-cleaned-up-the-freed-pipefs-de.patch	HIGH	cherry-pick	17866066b8ac1cc38fb449670bc15dc9fee4b40a	SUNRPC: Fix RPC client cleaned up the freed pipefs
+0083-wifi-cfg80211-wext-add-extra-SIOCSIWSCAN-data-check.patch	HIGH	cherry-pick	b02ba9a0b55b762bd04743a22f3d9f9645005e79	wifi: cfg80211: wext: add extra SIOCSIWSCAN data
+0084-Bluetooth-hci_core-cancel-all-works-upon-hci_unregis.patch	HIGH	cherry-pick	48542881997e17b49dc16b93fe910e0cfcf7a9f9	Bluetooth: hci_core: cancel all works upon
+0085-filelock-Remove-locks-reliably-when-fcntl-close-race.patch	HIGH	cherry-pick	d30ff33040834c3b9eee29740acd92f9c7ba2250	filelock: Remove locks reliably when fcntl/close race
+0086-ext4-avoid-writing-unitialized-memory-to-disk-in-EA-.patch	HIGH	cherry-pick	282e8d4e9d33182a5ca25fe6333beafdc5282946	ext4: avoid writing unitialized memory to disk in EA
+0087-ext4-check-dot-and-dotdot-of-dx_root-before-making-d.patch	HIGH	cherry-pick	b80575ffa98b5bb3a5d4d392bfe4c2e03e9557db	ext4: check dot and dotdot of dx_root before making
+0088-f2fs-fix-to-don-t-dirty-inode-for-readonly-filesyste.patch	HIGH	cherry-pick	2d2916516577f2239b3377d9e8d12da5e6ccdfcf	f2fs: fix to don't dirty inode for readonly
+0089-kobject_uevent-Fix-OOB-access-within-zap_modalias_en.patch	HIGH	cherry-pick	81a15d28f32af01493ae8c5457e0d55314a4167d	kobject_uevent: Fix OOB access within
+0090-net-ip_rt_get_source-use-new-style-struct-initialize.patch	MED	cherry-pick	0e8712254b48a7c6ebb76dce414a9539e772d406	net: ip_rt_get_source() - use new style struct
+0091-mm-avoid-overflows-in-dirty-throttling-logic.patch	HIGH	cherry-pick	2b2d2b8766db028bd827af34075f221ae9e9efff	mm: avoid overflows in dirty throttling logic
+0092-net-linkwatch-use-system_unbound_wq.patch	HIGH	cherry-pick	3840189e4619af11f558e6faff80813f008246a6	net: linkwatch: use system_unbound_wq
+0093-Bluetooth-l2cap-always-unlock-channel-in-l2cap_conle.patch	HIGH	cherry-pick	64f4938368f4be563b7652d6b18d37b317913b47	Bluetooth: l2cap: always unlock channel in
+0094-ntp-Clamp-maxerror-and-esterror-to-operating-range.patch	HIGH	cherry-pick	9dfe2eef1ecfbb1f29e678700247de6010784eb9	ntp: Clamp maxerror and esterror to operating range
+0095-driver-core-Fix-uevent_show-vs-driver-detach-race.patch	HIGH	cherry-pick	49ea4e0d862632d51667da5e7a9c88a560e9c5a1	driver core: Fix uevent_show() vs driver detach race
+0096-ntp-Safeguard-against-time_constant-overflow.patch	HIGH	cherry-pick	a13f8b269b6f4c9371ab149ecb65d2edb52e9669	ntp: Safeguard against time_constant overflow
+0097-serial-core-check-uartclk-for-zero-to-avoid-divide-b.patch	HIGH	cherry-pick	3bbd90fca824e6fd61fb20f6dd2b0fa5f8b14bba	serial: core: check uartclk for zero to avoid divide
+0098-exec-Fix-ToCToU-between-perm-check-and-set-uid-gid-u.patch	HIGH	cherry-pick	d5c3c7e26275a2d83b894d30f7582a42853a958f	exec: Fix ToCToU between perm check and set-uid/gid
+0099-fix-bitmap-corruption-on-close_range-with-CLOSE_RANG.patch	HIGH	cherry-pick	ee501f827f3db02d4e599afbbc1a7f8b792d05d7	fix bitmap corruption on close_range() with
+0100-overflow.h-Add-flex_array_size-helper.patch	HIGH	cherry-pick	81bec94f5d864318fa4fccfd06e5449c501885b7	overflow.h: Add flex_array_size() helper
+0101-f2fs-fix-to-do-sanity-check-in-update_sit_entry.patch	MED	cherry-pick	3c2c864f19490da6e892290441ba7dcc7bae2576	f2fs: fix to do sanity check in update_sit_entry
+0102-ext4-set-the-type-of-max_zeroout-to-unsigned-int-to-.patch	HIGH	cherry-pick	2f64ae32831e5a2bfd0e404c6e63b399eb180a0a	ext4: set the type of max_zeroout to unsigned int to
+0103-kcm-Serialise-kcm_sendmsg-for-the-same-socket.patch	HIGH	cherry-pick	8c9cdbf600143bd6835c8b8351e5ac956da79aec	kcm: Serialise kcm_sendmsg() for the same socket.
+0104-ipv6-prevent-UAF-in-ip6_send_skb.patch	HIGH	cherry-pick	571567e0277008459750f0728f246086b2659429	ipv6: prevent UAF in ip6_send_skb()
+0105-Input-MT-limit-max-slots.patch	HIGH	cherry-pick	2829c80614890624456337e47320289112785f3e	Input: MT - limit max slots
+0106-media-uvcvideo-Fix-integer-overflow-calculating-time.patch	HIGH	cherry-pick	34666cab862a8154013713aaee0cc5da1241dd75	media: uvcvideo: Fix integer overflow calculating
+0107-cgroup-cpuset-Prevent-UAF-in-proc_cpuset_show.patch	HIGH	cherry-pick	27d6dbdc6485d68075a0ebf8544d6425c1ed84bb	cgroup/cpuset: Prevent UAF in proc_cpuset_show()
+0108-net-prevent-mss-overflow-in-skb_segment.patch	HIGH	cherry-pick	0d3ffbbf8631d6db0552f46250015648991c856f	net: prevent mss overflow in skb_segment()
+0109-ALSA-usb-audio-Sanity-checks-for-each-pipe-and-EP-ty.patch	HIGH	cherry-pick	218f0478064e246c557d0319623eeb56f0827a8e	ALSA: usb-audio: Sanity checks for each pipe and EP
+0110-ALSA-usb-audio-Fix-gpf-in-snd_usb_pipe_sanity_check.patch	HIGH	cherry-pick	5c4b0a778419d9deab8557265f4b3fd6f0e97e11	ALSA: usb-audio: Fix gpf in snd_usb_pipe_sanity_check
+0111-sch-netem-fix-use-after-free-in-netem_dequeue.patch	HIGH	cherry-pick	f0bddb4de043399f16d1969dad5ee5b984a64e7b	sch/netem: fix use after free in netem_dequeue
+0112-devres-Initialize-an-uninitialized-struct-member.patch	MED	cherry-pick	c57834f37dc73410ed2eb11e1cc3fecad169b065	devres: Initialize an uninitialized struct member
+0113-Input-uinput-reject-requests-with-unreasonable-numbe.patch	HIGH	cherry-pick	9c6d189f0c1c59ba9a32326ec82a0b367a3cd47b	Input: uinput - reject requests with unreasonable
+0114-of-irq-Prevent-device-address-out-of-bounds-read-in-.patch	HIGH	cherry-pick	d2a79494d8a5262949736fb2c3ac44d20a51b0d8	of/irq: Prevent device address out-of-bounds read in
+0115-iio-fix-scale-application-in-iio_convert_raw_to_proc.patch	HIGH	cherry-pick	a1cad4f0340c50037bd3211bd43deff662d5287e	iio: fix scale application in
+0116-net-annotate-data-races-around-sk-sk_dst_pending_con.patch	HIGH	cherry-pick	01c45a5cdd3e5372a707f842f2c4163146600754	net: annotate data-races around
+0117-BACKPORT-net-fix-__dst_negative_advice-race.patch	HIGH	cherry-pick	7dbc4cec38c6b75488e5616b5c32008f33082672	BACKPORT: net: fix __dst_negative_advice() race
+0118-gpio-prevent-potential-speculation-leaks-in-gpio_dev.patch	HIGH	cherry-pick	18504710442671b02d00e6db9804a0ad26c5a479	gpio: prevent potential speculation leaks in
+0119-wifi-cfg80211-fix-UBSAN-noise-in-cfg80211_wext_siwsc.patch	HIGH	cherry-pick	e23a1bdf74f091a0b9192b81ffbb376d33c759c9	wifi: cfg80211: fix UBSAN noise in
+0120-block-bfq-fix-possible-UAF-for-bfqq-bic-with-merge-c.patch	HIGH	cherry-pick	a9bdd5b36887d2bacb8bc777fd18317c99fc2587	block, bfq: fix possible UAF for bfqq->bic with merge
+0121-netfilter-nf_reject_ipv6-fix-nf_reject_ip6_tcphdr_pu.patch	HIGH	cherry-pick	872eca64c3267dbc5836b715716fc6c03a18eda7	netfilter: nf_reject_ipv6: fix
+0122-f2fs-prevent-possible-int-overflow-in-dir_block_inde.patch	HIGH	cherry-pick	60bffc6e6b32fb88e5c1234448de5ccf88b590f5	f2fs: prevent possible int overflow in
+0123-f2fs-avoid-potential-int-overflow-in-sanity_check_ar.patch	HIGH	cherry-pick	24dfe070d6d05d62a00c41d5d52af5a448ae7af7	f2fs: avoid potential int overflow in
+0124-vfs-fix-race-between-evice_inodes-and-find_inode-ipu.patch	HIGH	cherry-pick	6cc13a80a26e6b48f78c725c01b91987d61563ef	vfs: fix race between evice_inodes() and
+0125-netfilter-nf_tables-prevent-nf_skb_duplicated-corrup.patch	HIGH	cherry-pick	50067d8b3f48e4cd4c9e817d3e9a5b5ff3507ca7	netfilter: nf_tables: prevent nf_skb_duplicated
+0126-r8152-Factor-out-OOB-link-list-waits.patch	HIGH	cherry-pick	e8bed7c8845878f8c60e76f0a10d61ea2f709580	r8152: Factor out OOB link list waits
+0127-net-avoid-potential-underflow-in-qdisc_pkt_len_init-.patch	HIGH	cherry-pick	d70ca7598943572d5e384227bd268acb5109bf72	net: avoid potential underflow in
+0128-net-add-more-sanity-checks-to-qdisc_pkt_len_init.patch	MED	cherry-pick	d7d1a28f5dd57b4d83def876f8d7b4403bd37df9	net: add more sanity checks to qdisc_pkt_len_init()
+0129-sctp-set-sk_state-back-to-CLOSED-if-autobind-fails-i.patch	HIGH	cherry-pick	89bbead9d897c77d0b566349c8643030ff2abeba	sctp: set sk_state back to CLOSED if autobind fails
+0130-ext4-fix-i_data_sem-unlock-order-in-ext4_ind_migrate.patch	HIGH	cherry-pick	4192adefc9c570698821c5eb9873320eac2fcbf1	ext4: fix i_data_sem unlock order in
+0131-ext4-no-need-to-continue-when-the-number-of-entries-.patch	HIGH	cherry-pick	64c8c484242b141998f7408596ddb2dc6da4b1d3	ext4: no need to continue when the number of entries
+0132-ext4-aovid-use-after-free-in-ext4_ext_insert_extent.patch	HIGH	cherry-pick	e17ebe4fdd7665c93ae9459ba40fcdfb76769ac1	ext4: aovid use-after-free in
+0133-uprobes-fix-kernel-info-leak-via-uprobes-vma.patch	HIGH	cherry-pick	f31f92107e5a8ecc8902705122c594e979a351fe	uprobes: fix kernel info leak via "[uprobes]" vma
+0134-drm-Move-drm_mode_setcrtc-local-re-init-to-failure-p.patch	LOW	cherry-pick	831d8d67c339a5782e75c8c907fd90a6a91b4b34	drm: Move drm_mode_setcrtc() local re-init to failure
+0135-ext4-nested-locking-for-xattr-inode.patch	HIGH	cherry-pick	c0f57dd0f1603ae27ef694bacde66147f9d57d32	ext4: nested locking for xattr inode
+0136-fat-fix-uninitialized-variable.patch	HIGH	cherry-pick	09b2d2a2267187336b446f4c08e6204c30688bcf	fat: fix uninitialized variable
+0137-clk-Fix-slab-out-of-bounds-error-in-devm_clk_release.patch	HIGH	cherry-pick	870e6b02ddc732c7aedb2b22e6d8db33103218d0	clk: Fix slab-out-of-bounds error in
+0138-usb-typec-altmode-should-keep-reference-to-parent.patch	HIGH	cherry-pick	2b0b33e8a58388fa9078f0fbe9af1900e6b08879	usb: typec: altmode should keep reference to parent
+0139-posix-clock-posix-clock-Fix-unbalanced-locking-in-pc.patch	HIGH	cherry-pick	d005400262ddaf1ca1666bbcd1acf42fe81d57ce	posix-clock: posix-clock: Fix unbalanced locking in
+0140-xfrm-validate-new-SA-s-prefixlen-using-SA-family-whe.patch	HIGH	cherry-pick	f31398570acf0f0804c644006f7bfa9067106b0a	xfrm: validate new SA's prefixlen using SA family
+0141-cgroup-Fix-potential-overflow-issue-when-checking-ma.patch	HIGH	cherry-pick	339df130db47ae7e89fddce5729b0f0566405d1d	cgroup: Fix potential overflow issue when checking
+0142-bpf-Fix-out-of-bounds-write-in-trie_get_next_key.patch	HIGH	cherry-pick	e8494ac079814a53fbc2258d2743e720907488ed	bpf: Fix out-of-bounds write in trie_get_next_key()
+0143-Revert-driver-core-Fix-uevent_show-vs-driver-detach-.patch	HIGH	cherry-pick	fe10c8367687c27172a10ba5cc849bd82077bd7d	Revert "driver core: Fix uevent_show() vs driver
+0144-mm-shmem-fix-data-race-in-shmem_getattr.patch	HIGH	cherry-pick	9fb9703cd43ee20a6de8ccdef991677b7274cec0	mm: shmem: fix data-race in shmem_getattr()
+0145-vt-prevent-kernel-infoleak-in-con_font_get.patch	HIGH	cherry-pick	efc67cee700b89ffbdb74a0603a083ec1290ae31	vt: prevent kernel-infoleak in con_font_get()
+0146-HID-core-zero-initialize-the-report-buffer.patch	MED	cherry-pick	e7ea60184e1e88a3c9e437b3265cbb6439aa7e26	HID: core: zero-initialize the report buffer
+0147-security-keys-fix-slab-out-of-bounds-in-key_task_per.patch	HIGH	cherry-pick	c3ce634ad953ce48c75c39bdfd8b711dd95f346f	security/keys: fix slab-out-of-bounds in
+0148-sctp-properly-validate-chunk-size-in-sctp_sf_ootb.patch	HIGH	cherry-pick	67b9a278b80f71ec62091ded97c6bcbea33b5ec3	sctp: properly validate chunk size in sctp_sf_ootb()
+0149-media-dvb_frontend-don-t-play-tricks-with-underflow-.patch	HIGH	cherry-pick	72a6e85c9568a13579b001397b83159de4b66353	media: dvb_frontend: don't play tricks with underflow
+0150-netlink-terminate-outstanding-dump-on-socket-close.patch	HIGH	cherry-pick	114a61d8d94ae3a43b82446cf737fd757021b834	netlink: terminate outstanding dump on socket close
+0151-mm-revert-mm-shmem-fix-data-race-in-shmem_getattr.patch	HIGH	cherry-pick	36b537e8f302f670c7cf35d88a3a294443e32d52	mm: revert "mm: shmem: fix data-race in
+0152-regmap-irq-Set-lockdep-class-for-hierarchical-IRQ-do.patch	HIGH	cherry-pick	214872e90be2a216eb1dbc0b7ed6a133cb1f449a	regmap: irq: Set lockdep class for hierarchical IRQ
+0153-net-usb-lan78xx-Fix-refcounting-and-autosuspend-on-i.patch	MED	cherry-pick	72fbd71c6c56cbbdfb3bdc085a83124de3b63b3e	net: usb: lan78xx: Fix refcounting and autosuspend on
+0154-ext4-supress-data-race-warnings-in-ext4_free_inodes_.patch	HIGH	cherry-pick	319bf0c0b825f00d35cf3c1e3c1c7444ae6dad78	ext4: supress data-race warnings in
+0155-PCI-Fix-use-after-free-of-slot-bus-on-hot-remove.patch	HIGH	cherry-pick	50473dd3b2a08601a078f852ea05572de9b1f86c	PCI: Fix use-after-free of slot->bus on hot remove
+0156-ALSA-usb-audio-Fix-potential-out-of-bound-accesses-f.patch	HIGH	cherry-pick	0b4ea4bfe16566b84645ded1403756a2dc4e0f19	ALSA: usb-audio: Fix potential out-of-bound accesses
+0157-msm-eva-Copy-back-the-validated-size-to-avoid-securi.patch	MED	cherry-pick	52574d44ab14fcb5700d956926e1522ab016c52d	msm: eva: Copy back the validated size to avoid
+0158-ovl-Filter-invalid-inodes-with-missing-lookup-functi.patch	HIGH	cherry-pick	a1a25ee460a555ecd2885ad839fd235a1275f378	ovl: Filter invalid inodes with missing lookup
+0159-af_packet-avoid-erroring-out-after-sock_init_data-in.patch	HIGH	cherry-pick	50987b9f8e50b49cef44f0448446f881a3042d43	af_packet: avoid erroring out after sock_init_data()
+0160-Bluetooth-L2CAP-do-not-leave-dangling-sk-pointer-on-.patch	HIGH	cherry-pick	7b9f986e0ecb6612bd31e93d9aba5c5f00119733	Bluetooth: L2CAP: do not leave dangling sk pointer on
+0161-net-inet-do-not-leave-a-dangling-sk-pointer-in-inet_.patch	HIGH	cherry-pick	798d0642ee6ccb8a1299d84c7ed90d8ece7bbacd	net: inet: do not leave a dangling sk pointer in
+0162-net-inet6-do-not-leave-a-dangling-sk-pointer-in-inet.patch	HIGH	cherry-pick	157218c46140731aea10e9841488c7d137c00a36	net: inet6: do not leave a dangling sk pointer in
+0163-ALSA-usb-audio-Fix-out-of-bounds-reads-when-finding-.patch	HIGH	cherry-pick	5b3ff9e31dc00f56a6e41dae18b0ea765eb5bb95	ALSA: usb-audio: Fix out of bounds reads when finding
+0164-net-lapb-increase-LAPB_HEADER_LEN.patch	HIGH	cherry-pick	c6cc6eb127e5f0ffa9bcfae58920ff5fd1b0b937	net: lapb: increase LAPB_HEADER_LEN
+0165-of-irq-Fix-using-uninitialized-variable-addr_len-in-.patch	MED	cherry-pick	38582770aba4a4ff1822736c620fff666bf6e3df	of/irq: Fix using uninitialized variable @addr_len in
+0166-phy-core-Fix-an-OF-node-refcount-leakage-in-_of_phy_.patch	MED	cherry-pick	63789faafa5e5e1030b0a804f4acd0f5fc34d222	phy: core: Fix an OF node refcount leakage in
+0167-phy-core-Fix-an-OF-node-refcount-leakage-in-of_phy_p.patch	MED	cherry-pick	e63ef0eaa6eda6219f5e13906b2c8fb8c03a6d9f	phy: core: Fix an OF node refcount leakage in
+0168-selinux-ignore-unknown-extended-permissions.patch	HIGH	cherry-pick	13a8468d027cd1a0847dc46ec52f16c994d4ac2c	selinux: ignore unknown extended permissions
+0169-packet-move-from-strlcpy-with-unused-retval-to-strsc.patch	LOW	cherry-pick	a2b855119ec4a0142abf5ce354ea82f368dce778	packet: move from strlcpy with unused retval to
+0170-af_packet-do-not-call-packet_read_pending-from-tpack.patch	LOW	cherry-pick	4f3ae7d846b4565c0b80d65ed607c3277bc984d4	af_packet: do not call packet_read_pending() from
+0171-af_packet-Handle-outgoing-VLAN-packets-without-hardw.patch	LOW	cherry-pick	3dfd84aa72fa7329ed4a257c8f40e0c9aff4dc8f	af_packet: Handle outgoing VLAN packets without
+0172-af_packet-fix-vlan_get_tci-vs-MSG_PEEK.patch	HIGH	cherry-pick	7237ad599a5db47acdfbe9cfa00e4a3fbf954dc2	af_packet: fix vlan_get_tci() vs MSG_PEEK
+0173-af_packet-fix-vlan_get_protocol_dgram-vs-MSG_PEEK.patch	HIGH	cherry-pick	ab98b70b6af6f5f96a22f229d669e7a3e5000ad9	af_packet: fix vlan_get_protocol_dgram() vs MSG_PEEK
+0174-net-sctp-Prevent-autoclose-integer-overflow-in-sctp_.patch	HIGH	cherry-pick	ab37168ae669dea0fa0a824edd229396cbc7350c	net/sctp: Prevent autoclose integer overflow in
+0175-sctp-sysctl-cookie_hmac_alg-avoid-using-current-nspr.patch	HIGH	cherry-pick	36b730e31f3e93b794e18ad7b534947d6b5949da	sctp: sysctl: cookie_hmac_alg: avoid using
+0176-sctp-sysctl-auth_enable-avoid-using-current-nsproxy.patch	HIGH	cherry-pick	c0cd4449c803fec000e8341ee40dc7ebecdff50a	sctp: sysctl: auth_enable: avoid using
+0177-usb-fix-reference-leak-in-usb_new_device.patch	MED	cherry-pick	edab88143cd2b96d4f25a764eeb3645eb6de4602	usb: fix reference leak in usb_new_device()
+0178-sctp-sysctl-rto_min-max-avoid-using-current-nsproxy.patch	HIGH	cherry-pick	45fa35041fd7ecac21df01c99c853a11768bd3a9	sctp: sysctl: rto_min/max: avoid using
+0179-poll_wait-add-mb-to-fix-theoretical-race-between-wai.patch	HIGH	cherry-pick	89b332ddf52a12d20a15dcf34dfbea0581ffad9e	poll_wait: add mb() to fix theoretical race between
+0180-ipv6-avoid-possible-NULL-deref-in-rt6_uncached_list_.patch	HIGH	cherry-pick	69fdf82f4f2b84f51d5b60b1929fa24def53fae0	ipv6: avoid possible NULL deref in
+0181-scsi-sg-Fix-slab-use-after-free-read-in-sg_release.patch	HIGH	cherry-pick	86afa7d55d0a90a5e4f801a89082b794ca8dded8	scsi: sg: Fix slab-use-after-free read in
+0182-overflow-Add-__must_check-attribute-to-check_-helper.patch	HIGH	cherry-pick	31171118a16b49448b0c35f05146b2bfe1fe94a2	overflow: Add __must_check attribute to check_*()
+0183-overflow-Correct-check_shl_overflow-comment.patch	HIGH	cherry-pick	2cdae91491cb2f716660607308763bc00f8b063c	overflow: Correct check_shl_overflow() comment
+0184-overflow-Allow-mixed-type-arguments.patch	HIGH	cherry-pick	15773c78c8d4c68122bff1652c88e8e1ebfcd7b2	overflow: Allow mixed type arguments
+0185-media-uvcvideo-Fix-double-free-in-error-path.patch	HIGH	cherry-pick	e4d831da2b6881e938e7588f7354fdbe64ba40c0	media: uvcvideo: Fix double free in error path
+0186-printk-Fix-signed-integer-overflow-when-defining-LOG.patch	HIGH	cherry-pick	6a4fe08227e534758e806b5772c85584e941621c	printk: Fix signed integer overflow when defining
+0187-tun-fix-group-permission-check.patch	HIGH	cherry-pick	c34da6351c1b162d9f11b6c1d072b03799ce04e6	tun: fix group permission check
+0188-tun-revert-fix-group-permission-check.patch	HIGH	cherry-pick	fe829c7d755c34336e416f29c1c86055720153b7	tun: revert fix group permission check
+0189-KVM-Explicitly-verify-target-vCPU-is-online-in-kvm_g.patch	HIGH	cherry-pick	cb18c96fffa4c6305174d03249c8a298c99447aa	KVM: Explicitly verify target vCPU is online in
+0190-Bluetooth-L2CAP-handle-NULL-sock-pointer-in-l2cap_so.patch	HIGH	cherry-pick	95467a3cc7af358f2165a653ccff20fbe6534441	Bluetooth: L2CAP: handle NULL sock pointer in
+0191-arm64-cacheinfo-Avoid-out-of-bounds-write-to-cachein.patch	HIGH	cherry-pick	b04daf412978d42277d37a3a2193ca3f99d26eb3	arm64: cacheinfo: Avoid out-of-bounds write to
+0192-USB-hub-Ignore-non-compliant-devices-with-too-many-c.patch	HIGH	cherry-pick	cbc6a0ac8473efe27cf1cdb0db602ccad736016d	USB: hub: Ignore non-compliant devices with too many
+0193-usb-cdc-acm-Fix-handling-of-oversized-fragments.patch	HIGH	cherry-pick	0723507a4189202a2948838b6260b81e255f2671	usb: cdc-acm: Fix handling of oversized fragments
+0194-driver-core-bus-Fix-double-free-in-driver-API-bus_re.patch	HIGH	cherry-pick	3abc0a79b8ce9422bf515ba8b2a61c1920ea6303	driver core: bus: Fix double free in driver API
+0195-pfifo_tail_enqueue-Drop-new-packet-when-sch-limit-0.patch	MED	cherry-pick	c08f229f70f83c86ed6041f103f962902e243464	pfifo_tail_enqueue: Drop new packet when sch->limit
+0196-wifi-cfg80211-regulatory-improve-invalid-hints-check.patch	HIGH	cherry-pick	890154c8838c29376e7effeaeaf4c8f19bfbdcae	wifi: cfg80211: regulatory: improve invalid hints
+0197-wifi-nl80211-reject-cooked-mode-if-it-is-set-along-w.patch	HIGH	cherry-pick	db2082f3b9c2767bb260041a76bff5897cb5bf61	wifi: nl80211: reject cooked mode if it is set along
+0198-mm-page_alloc-fix-uninitialized-variable.patch	HIGH	cherry-pick	de279c890939e54d809f431592d1c256b9933a92	mm/page_alloc: fix uninitialized variable
+0199-pps-Fix-a-use-after-free.patch	HIGH	cherry-pick	d6ff1c114a59105857050de7cdcaab603a8ebbd1	pps: Fix a use-after-free
+0200-adsprpc-Add-attribute-and-flag-checks-during-map-cre.patch	HIGH	cherry-pick	f01dace3543fda6e6125581fd0b5e2a304288267	adsprpc: Add attribute and flag checks during map
+0201-Revert-sctp-sysctl-cookie_hmac_alg-avoid-using-curre.patch	LOW	cherry-pick	d376e19c29c0253ff6c8a9b35fe524d77aca917b	Revert "sctp: sysctl: cookie_hmac_alg: avoid using
+0202-Revert-sctp-sysctl-auth_enable-avoid-using-current-n.patch	LOW	cherry-pick	d6b6f5286f2b052a715b7a8fde0ad6d71f7a691f	Revert "sctp: sysctl: auth_enable: avoid using
+0203-sctp-sysctl-cookie_hmac_alg-avoid-using-current-nspr.patch	HIGH	cherry-pick	49c5e844870ea943e1db8f5df80deaf179e3af12	sctp: sysctl: cookie_hmac_alg: avoid using
+0204-sctp-sysctl-auth_enable-avoid-using-current-nsproxy.patch	HIGH	cherry-pick	b6cefac5c11b8934e5964721dbe98aa6391f11d6	sctp: sysctl: auth_enable: avoid using
+0205-netfilter-nf_conncount-fix-wrong-variable-type.patch	LOW	cherry-pick	471b1417b35eb52913a48ca97492f06ab918569d	netfilter: nf_conncount: fix wrong variable type
+0206-netfilter-nf_conncount-Fully-initialize-struct-nf_co.patch	HIGH	cherry-pick	57cbc15d6aac505850d7b556027fa3a296ddbef6	netfilter: nf_conncount: Fully initialize struct
+0207-lockdep-Don-t-disable-interrupts-on-RT-in-disable_ir.patch	HIGH	cherry-pick	c63d28490f43f661052ddf359539fd72f9e97030	lockdep: Don't disable interrupts on RT in
+0208-sched-deadline-Use-online-cpus-for-validating-runtim.patch	MED	cherry-pick	526dc54b976348bc0a04bb89fcb0d34cc49acbb5	sched/deadline: Use online cpus for validating
+0209-ext4-ignore-xattrs-past-end.patch	HIGH	cherry-pick	c4acbe5517b2b7cb81ca0a1ce1b97feba68604dd	ext4: ignore xattrs past end
+0210-media-v4l2-dv-timings-prevent-possible-overflow-in-v.patch	HIGH	cherry-pick	6646512989c72e82c98a9bf89bde6cbfd980b256	media: v4l2-dv-timings: prevent possible overflow in
+0211-ext4-fix-off-by-one-error-in-do_split.patch	HIGH	cherry-pick	6f3510ec134860f47e3ed37383bdc28a9433825c	ext4: fix off-by-one error in do_split
+0212-sctp-detect-and-prevent-references-to-a-freed-transp.patch	HIGH	cherry-pick	513c9ffc93581bc1c49c3897f0aa682cc6720d5c	sctp: detect and prevent references to a freed
+0213-of-irq-Fix-device-node-refcount-leakage-in-API-irq_o.patch	MED	cherry-pick	84b99a69eb07747244e547c6f5c1f848c62d80da	of/irq: Fix device node refcount leakage in API
+0214-of-irq-Fix-device-node-refcount-leakages-in-of_irq_i.patch	MED	cherry-pick	f98ea8cb2cac354823a735940ab55a02601f0bc6	of/irq: Fix device node refcount leakages in
+0215-PCI-Fix-reference-leak-in-pci_alloc_child_bus.patch	MED	cherry-pick	d9706b164b86092a34c59586b79b6b9f303f5e26	PCI: Fix reference leak in pci_alloc_child_bus()
+0216-net-openvswitch-fix-race-on-port-output.patch	HIGH	cherry-pick	eac61dbac3adf0ce0618961d0f51eb5881ee4d35	net: openvswitch: fix race on port output
+0217-ext4-fix-OOB-read-when-checking-dotdot-dir.patch	HIGH	cherry-pick	5fbc126304408348e05fb32a5542a19318ba5e42	ext4: fix OOB read when checking dotdot dir
+0218-tracing-Fix-oob-write-in-trace_seq_to_buffer.patch	HIGH	cherry-pick	8f58fb8819129e6093c64ce4277dae824abbcc77	tracing: Fix oob write in trace_seq_to_buffer()
+0219-of-module-add-buffer-overflow-check-in-of_modalias.patch	HIGH	cherry-pick	18c5bcc301bbe69f0084406c493b7c19417c831e	of: module: add buffer overflow check in
+0220-module-ensure-that-kobject_put-is-safe-for-module-ty.patch	HIGH	cherry-pick	c46d85cbf887a29010d8ab2c3c77ac775b328ea2	module: ensure that kobject_put() is safe for module
+0221-do_umount-add-missing-barrier-before-refcount-checks.patch	HIGH	cherry-pick	e9b073aa371c6e043887049fa4a10f3ea4991f47	do_umount(): add missing barrier before refcount
+0222-dql-Fix-dql-limit-value-when-reset.patch	MED	cherry-pick	8bab2046b6b3259fc778e9d01437fef9eed23573	dql: Fix dql->limit value when reset.
+0223-firmware-psci-Fix-refcount-leak-in-psci_dt_init.patch	MED	cherry-pick	7f6bf169892eacfd785550caf69ea639dc9ce0d0	firmware: psci: Fix refcount leak in psci_dt_init
+0224-calipso-Don-t-call-calipso-functions-for-AF_INET-sk.patch	HIGH	cherry-pick	48df1e9b5559dbc8993c2f0c968734c72e19c90d	calipso: Don't call calipso functions for AF_INET sk.
+0225-net-mdio-C22-is-now-optional-EOPNOTSUPP-if-not-provi.patch	LOW	cherry-pick	cf231239f6d3bdce2d82212ee096c0afc347e28f	net: mdio: C22 is now optional, EOPNOTSUPP if not
+0226-net-mdiobus-Fix-potential-out-of-bounds-read-write-a.patch	HIGH	cherry-pick	440b012a4999c7f01f0649bf58ee82259f220cbd	net/mdiobus: Fix potential out-of-bounds read/write
+0227-fs-filesystems-Fix-potential-unsigned-integer-underf.patch	HIGH	cherry-pick	4c42e213d03847cf79480df725f755a75a3a6238	fs/filesystems: Fix potential unsigned integer
+0228-calipso-unlock-rcu-before-returning-EAFNOSUPPORT.patch	HIGH	cherry-pick	6232d4d9c1953d11a9dcbc3ac7ee4ddc721b9470	calipso: unlock rcu before returning -EAFNOSUPPORT
+0229-ext4-inline-fix-len-overflow-in-ext4_prepare_inline_.patch	HIGH	cherry-pick	f649e3ef461519232e11fdd796280178ddb40347	ext4: inline: fix len overflow in
+0230-f2fs-prevent-kernel-warning-due-to-negative-i_nlink-.patch	HIGH	cherry-pick	5d7906dc373c1ee476533478fdcc3c8b8172c4cf	f2fs: prevent kernel warning due to negative i_nlink
+0231-ACPICA-Avoid-sequence-overread-in-call-to-strncmp.patch	HIGH	cherry-pick	809ebb37316c61d77d39ac44a0f7455211fbcecd	ACPICA: Avoid sequence overread in call to strncmp()
+0232-HID-usbhid-Eliminate-recurrent-out-of-bounds-bug-in-.patch	HIGH	cherry-pick	8a78c94b4f6623079c148211572e67d9a9bb5fa8	HID: usbhid: Eliminate recurrent out-of-bounds bug in
+0233-calipso-Fix-null-ptr-deref-in-calipso_req_-set-del-a.patch	HIGH	cherry-pick	8c09cf092d28c5200b1d957dff062b716f57c86a	calipso: Fix null-ptr-deref in
+0234-posix-cpu-timers-fix-race-between-handle_posix_cpu_t.patch	HIGH	cherry-pick	e43787b92b7f343724665c2666ee072e5d67c356	posix-cpu-timers: fix race between
+0235-arm64-ptrace-Fix-stack-out-of-bounds-read-in-regs_ge.patch	HIGH	cherry-pick	9ad89214b4e4edb3cc806074d89cc96bcdfd9678	arm64/ptrace: Fix stack-out-of-bounds read in
+0236-ALSA-usb-audio-Fix-out-of-bounds-read-in-snd_usb_get.patch	HIGH	cherry-pick	1e2e0f86051ab29a7dd749abc7b66c0ef4c73db8	ALSA: usb-audio: Fix out-of-bounds read in
+0237-net-sched-Always-pass-notifications-when-child-class.patch	HIGH	cherry-pick	f558726cafc23e51141eaf6548861d644ba7c93d	net/sched: Always pass notifications when child class
+0238-netlink-Fix-wraparounds-of-sk-sk_rmem_alloc.patch	HIGH	cherry-pick	f564b1aafc0a1861749a82ad110e61fe6c5d04d5	netlink: Fix wraparounds of sk->sk_rmem_alloc.
+0239-UPSTREAM-userfaultfd-sysctl-add-vm.unprivileged_user.patch	HIGH	cherry-pick	df0ac3860adca69bc5d27c2901be3c0f283a5ee5	UPSTREAM: userfaultfd/sysctl: add
+0240-UPSTREAM-mm-gup-rename-nonblocking-to-locked-where-p.patch	HIGH	cherry-pick	c6d116ae07f850f02ced802d4065a1603b423ab0	UPSTREAM: mm/gup: rename "nonblocking" to "locked"
+0241-UPSTREAM-mm-remove-unnecessary-local-variable-addr-i.patch	LOW	cherry-pick	808615af3717f69fd43b9a435e2b151119b36dfe	UPSTREAM: mm: remove unnecessary local variable addr
+0242-UPSTREAM-mm-gup-cache-dev_pagemap-while-pinning-page.patch	LOW	cherry-pick	4014c765bb5efaa677b0eaa486b8545717235602	UPSTREAM: mm/gup: cache dev_pagemap while pinning
+0243-UPSTREAM-mm-gup-fix-__get_user_pages-on-fault-retry-.patch	LOW	cherry-pick	da86713cb73cbd33fb3f345710d1f0922d1af7aa	UPSTREAM: mm/gup: fix __get_user_pages() on fault
+0244-UPSTREAM-mm-gup-allow-VM_FAULT_RETRY-for-multiple-ti.patch	LOW	cherry-pick	f9dd14508f4b6deb0a116da7d36268f8760a731e	UPSTREAM: mm/gup: allow VM_FAULT_RETRY for multiple
+0245-UPSTREAM-mm-gup-allow-to-react-to-fatal-signals.patch	LOW	cherry-pick	4d0f52bd14cb36323fba6d656853208751372323	UPSTREAM: mm/gup: allow to react to fatal signals
+0246-UPSTREAM-mm-gup-Mark-lock-taken-only-after-a-success.patch	HIGH	cherry-pick	df9ad958d826f4c2fdab243e5db597abbe43ff19	UPSTREAM: mm/gup: Mark lock taken only after a
+0247-UPSTREAM-mm-gup-Let-__get_user_pages_locked-return-E.patch	HIGH	cherry-pick	b41217095f00a0212b620840587accc2d7f273ea	UPSTREAM: mm/gup: Let __get_user_pages_locked()
+0248-UPSTREAM-bpf-verifier-reorder-stack-size-check-with-.patch	MED	cherry-pick	c003579875f83da71b2981f41385a089a360f8cf	UPSTREAM: bpf: verifier: reorder stack size check
+0249-UPSTREAM-bpf-increase-complexity-limit-and-maximum-p.patch	MED	cherry-pick	93bb605063836948d383734bf94e06e53c3ea5ec	UPSTREAM: bpf: increase complexity limit and maximum
+0250-UPSTREAM-bpf-change-parameters-of-call-branch-offset.patch	LOW	cherry-pick	182817e4cd866d4cc7da9dd2fb5abf292228e10a	UPSTREAM: bpf: change parameters of call/branch
+0251-UPSTREAM-bpf-fix-out-of-bounds-backwards-jmps-due-to.patch	HIGH	cherry-pick	722b1b49ce7faddef21a8d4e889b628016edf542	UPSTREAM: bpf: fix out of bounds backwards jmps due
+0252-UPSTREAM-bpf-bump-jmp-sequence-limit.patch	MED	cherry-pick	cf98381b8a03123868f1016fbda1352c74ce56e9	UPSTREAM: bpf: bump jmp sequence limit
+0253-UPSTREAM-bpf-remove-__rcu-annotations-from-bpf_prog_.patch	HIGH	cherry-pick	daaf288375406d5ed1eb1ce47f4e9389ae3631cd	UPSTREAM: bpf: remove __rcu annotations from
+0254-UPSTREAM-bpf-permit-CGROUP_DEVICE-programs-accessing.patch	LOW	cherry-pick	12b4d96f5205aa3564d6b8279f85bfa91cd05644	UPSTREAM: bpf: permit CGROUP_DEVICE programs
+0255-UPSTREAM-bpf-Annotate-implicit-fall-through-in-cgrou.patch	LOW	cherry-pick	7381d4f74c28e88da9ff272d12d1ac3e64383afa	UPSTREAM: bpf: Annotate implicit fall through in
+0256-UPSTREAM-bpf-cgroups-clean-up-kerneldoc-warnings.patch	LOW	cherry-pick	8d6148f0628a2a5288702b65128032993417ecff	UPSTREAM: bpf, cgroups: clean up kerneldoc warnings
+0257-UPSTREAM-bpf-Add-base-proto-function-for-cgroup-bpf-.patch	LOW	cherry-pick	283d9a6115aa1c69835268cf1972c52585248dd6	UPSTREAM: bpf: Add base proto function for cgroup-bpf
+0258-UPSTREAM-treewide-Replace-GPLv2-boilerplate-referenc.patch	LOW	cherry-pick	b6d196155c6bd7052757fcce4012a3dc6c15e36a	UPSTREAM: treewide: Replace GPLv2
+0259-UPSTREAM-xdp-Add-tracepoint-for-bulk-XDP_TX.patch	LOW	cherry-pick	0a983f760877f970fad856b74eb7b3d9691e3ac2	UPSTREAM: xdp: Add tracepoint for bulk XDP_TX
+0260-UPSTREAM-net-tls-Add-support-for-async-encryption-of.patch	LOW	cherry-pick	7c7f21872babaf14371c20d0f0e0462a8e1dfeaf	UPSTREAM: net/tls: Add support for async encryption
+0261-UPSTREAM-net-tls-Fixed-race-condition-in-async-encry.patch	HIGH	cherry-pick	9346b31b8174dec735298f41330d881572d644d1	UPSTREAM: net/tls: Fixed race condition in async
+0262-bpf-Check-negative-offsets-in-__bpf_skb_min_len.patch	LOW	cherry-pick	bb3f51d22ad8178ec70d30ab5e2fdd7cef8e4ca8	bpf: Check negative offsets in __bpf_skb_min_len()
+0263-bpf-Add-endian-modifiers-to-fix-endian-warnings.patch	LOW	cherry-pick	ae8b537676adb323b768b603c624fe27578c461d	bpf: Add endian modifiers to fix endian warnings
+0264-bpf-support-SKF_NET_OFF-and-SKF_LL_OFF-on-skb-frags.patch	LOW	cherry-pick	fefdc690c312528e5c74499ea5985abc25393663	bpf: support SKF_NET_OFF and SKF_LL_OFF on skb frags
+0265-UPSTREAM-bpf-allow-zero-initializing-hash-map-seed.patch	LOW	cherry-pick	05db59ff0789b0f47bd09793e7eac2ec9c8a4da7	UPSTREAM: bpf: allow zero-initializing hash map seed
+0266-UPSTREAM-bpf-allocate-0x06-to-new-eBPF-instruction-c.patch	LOW	cherry-pick	b518244e42cbd3401ec82fb6fac8279d91d4dcb2	UPSTREAM: bpf: allocate 0x06 to new eBPF instruction
+0267-UPSTREAM-bpf-add-plumbing-for-BPF_LWT_ENCAP_IP-in-bp.patch	HIGH	cherry-pick	ca16566ddb5e81679021b685b4e1f41bafb75f7f	UPSTREAM: bpf: add plumbing for BPF_LWT_ENCAP_IP in
+0268-UPSTREAM-bpf-implement-BPF_LWT_ENCAP_IP-mode-in-bpf_.patch	HIGH	cherry-pick	015e6b73512f919f0293d71f0528ab569a39bf0b	UPSTREAM: bpf: implement BPF_LWT_ENCAP_IP mode in
+0269-UPSTREAM-net-annotate-sk-sk_rcvlowat-lockless-reads.patch	HIGH	cherry-pick	8040ef74606a65bb796f205be503a64fc5ce4a08	UPSTREAM: net: annotate sk->sk_rcvlowat lockless
+0270-UPSTREAM-bpf-add-tests-for-direct-packet-access-from.patch	LOW	cherry-pick	8d5f7085a19c0387dcbbad0247f3eaddda4634ed	UPSTREAM: bpf: add tests for direct packet access
+0271-UPSTREAM-bpf-refactor-bpf_test_run-to-separate-own-f.patch	LOW	cherry-pick	093b9c78c93ce77cb2cbf63e374934ff7fb23aa8	UPSTREAM: bpf: refactor bpf_test_run() to separate
+0272-UPSTREAM-net-bpfilter-use-cleanup-callback-to-releas.patch	LOW	cherry-pick	cadefa73412a71f0f77c7f97a41da11e37850013	UPSTREAM: net: bpfilter: use cleanup callback to
+0273-UPSTREAM-net-bpfilter-restart-bpfilter_umh-when-erro.patch	LOW	cherry-pick	5f60e734b52ff11784872aa907a98781c7767d99	UPSTREAM: net: bpfilter: restart bpfilter_umh when
+0274-UPSTREAM-net-bpfilter-disallow-to-remove-bpfilter-mo.patch	HIGH	cherry-pick	760c16144a456f54596e2a17d6db2f11a2b4bdb8	UPSTREAM: net: bpfilter: disallow to remove bpfilter
+0275-UPSTREAM-seccomp-bpf-disable-preemption-before-calli.patch	HIGH	cherry-pick	8f6a537fc2edfae01a738bf0906b7280749113fa	UPSTREAM: seccomp, bpf: disable preemption before
+0276-UPSTREAM-bpf-lpm-Make-locking-RT-friendly.patch	HIGH	cherry-pick	0d1f640693abfa0a75d6709847f2aff6475621af	UPSTREAM: bpf, lpm: Make locking RT friendly
+0277-UPSTREAM-capabilities-Introduce-CAP_PERFMON-to-kerne.patch	HIGH	cherry-pick	6dd827f9c363b79a43716ba20590ea8dae62b7ff	UPSTREAM: capabilities: Introduce CAP_PERFMON to
+0278-UPSTREAM-bpf-capability-Introduce-CAP_BPF.patch	HIGH	cherry-pick	bea5ca16facf904e2c3faf753479a02e88a9a021	UPSTREAM: bpf, capability: Introduce CAP_BPF
+0279-UPSTREAM-net-introduce-SO_BINDTOIFINDEX-sockopt.patch	LOW	cherry-pick	5710ac4abf1acc4edbfa2a21286aba6e5fe22639	UPSTREAM: net: introduce SO_BINDTOIFINDEX sockopt
+0280-UPSTREAM-udp_tunnel-add-config-option-to-bind-to-a-d.patch	LOW	cherry-pick	d175425d929f83ea5fdefb89fa84ec4cdd3325b0	UPSTREAM: udp_tunnel: add config option to bind to a
+0281-UPSTREAM-net-ipv4-udp_tunnel-prefer-SO_BINDTOIFINDEX.patch	LOW	cherry-pick	86a8e7ebd0c5171d18e2de9c6f03663831ec6bf0	UPSTREAM: net/ipv4/udp_tunnel: prefer
+0282-UPSTREAM-net-ipv6-udp_tunnel-prefer-SO_BINDTOIFINDEX.patch	LOW	cherry-pick	3d9a64f3359e90fddf7c70cd0544ece07141002d	UPSTREAM: net/ipv6/udp_tunnel: prefer
+0283-UPSTREAM-net-add-sock_bindtoindex.patch	LOW	cherry-pick	9bd45533afb3422326fa0bf1cc812bff5faf0309	UPSTREAM: net: add sock_bindtoindex
+0284-UPSTREAM-net-Make-locking-in-sock_bindtoindex-option.patch	HIGH	cherry-pick	53ab34a74f9b702e9b6cf536298f1f448c143d5f	UPSTREAM: net: Make locking in sock_bindtoindex
+0285-UPSTREAM-netlink-make-validation_data-const.patch	MED	cherry-pick	c82e12787ae10167f209ba1da5935c62d4bbe183	UPSTREAM: netlink: make validation_data const
+0286-UPSTREAM-bpf-Check-for-integer-overflow-when-using-r.patch	HIGH	cherry-pick	ecf662a94d525b61e0b2917715e26fec7507636c	UPSTREAM: bpf: Check for integer overflow when using
+0287-UPSTREAM-trace-bpf_trace-Open-access-for-CAP_PERFMON.patch	HIGH	cherry-pick	3e90df4e1aea894d623659de248c488946ed1994	UPSTREAM: trace/bpf_trace: Open access for
+0288-UPSTREAM-bpf-Exempt-CAP_BPF-from-checks-against-bpf_.patch	HIGH	cherry-pick	d6c086bd1c99e47bc4bf6cb7b6b7a39f07632fc5	UPSTREAM: bpf: Exempt CAP_BPF from checks against
+0289-UPSTREAM-bpf-Adjust-BTF-log-size-limit.patch	MED	cherry-pick	004732e3476c042debb3d4d64ccaa8d48fef2790	UPSTREAM: bpf: Adjust BTF log size limit.
+0290-UPSTREAM-udp-Set-SOCK_RCU_FREE-earlier-in-udp_lib_ge.patch	HIGH	cherry-pick	1cab42d1bc5fdad6efeb23c4aaaafb277cefb5d9	UPSTREAM: udp: Set SOCK_RCU_FREE earlier in
+0291-usb-gadget-configfs-Fix-OOB-read-on-empty-string-wri.patch	HIGH	cherry-pick	7c7165fb66e927cf6bde8592e971979e6cbe48a5	usb: gadget: configfs: Fix OOB read on empty string
+0292-HID-core-ensure-__hid_request-reserves-the-report-ID.patch	HIGH	cherry-pick	a74bf5ee7a6a1ccfeb3fe93f2835efa25c8cf374	HID: core: ensure __hid_request reserves the report
+0293-HID-core-do-not-bypass-hid_hw_raw_request.patch	HIGH	cherry-pick	65b36e0f163ab6334185a4ff859767006d972c06	HID: core: do not bypass hid_hw_raw_request
+0294-Bluetooth-Fix-null-ptr-deref-in-l2cap_sock_resume_cb.patch	HIGH	cherry-pick	9b7d32f5c1a05d4b0717697663e630955f6b7bbc	Bluetooth: Fix null-ptr-deref in
+0295-f2fs-fix-to-avoid-UAF-in-f2fs_sync_inode_meta.patch	HIGH	cherry-pick	e408ed9f36b00b36da214ab6706c351673dd7a40	f2fs: fix to avoid UAF in f2fs_sync_inode_meta()
+0296-pptp-ensure-minimal-skb-length-in-pptp_xmit.patch	HIGH	cherry-pick	e8f0d5a0477543da18bf941e330a8c933cf67e4c	pptp: ensure minimal skb length in pptp_xmit()
+0297-ipv6-reject-malicious-packets-in-ipv6_gso_segment.patch	HIGH	cherry-pick	e1aaa043302233c5eee3102aafd34205cf808df8	ipv6: reject malicious packets in ipv6_gso_segment()
+0298-pptp-fix-pptp_xmit-error-path.patch	HIGH	cherry-pick	45fa9b9d126771aee38f31cb99f1672bbf517049	pptp: fix pptp_xmit() error path
+0299-perf-core-Don-t-leak-AUX-buffer-refcount-on-allocati.patch	MED	cherry-pick	896ce6d1509cf2126232f4651f83bb756547d8b4	perf/core: Don't leak AUX buffer refcount on
+0300-usb-gadget-fix-use-after-free-in-composite_dev_clean.patch	HIGH	cherry-pick	52a8d72e093425557fddb811334b81dd761c7cdc	usb: gadget : fix use-after-free in
+0301-ALSA-usb-audio-Validate-UAC3-power-domain-descriptor.patch	MED	cherry-pick	b77da0f5c922e9124ac400d74285d629d791a030	ALSA: usb-audio: Validate UAC3 power domain
+0302-ALSA-usb-audio-Validate-UAC3-cluster-segment-descrip.patch	MED	cherry-pick	297f06091addc09c4e35a79dd057fd0099a08d8b	ALSA: usb-audio: Validate UAC3 cluster segment
+0303-netfilter-ctnetlink-fix-refcount-leak-on-table-dump.patch	MED	cherry-pick	9b3edd7face3ef923758999e77f8fbf67e30bd4b	netfilter: ctnetlink: fix refcount leak on table dump
+0304-sctp-linearize-cloned-gso-packets-in-sctp_rcv.patch	HIGH	cherry-pick	c7a0f7baf8f6979cdf584fbc83e03ddcdd4a9294	sctp: linearize cloned gso packets in sctp_rcv
+0305-wifi-cfg80211-reject-HTC-bit-for-management-frames.patch	MED	cherry-pick	cada2a2ef01a1d6cb1baeebb396eff02f44e0237	wifi: cfg80211: reject HTC bit for management frames
+0306-wifi-cfg80211-Fix-interface-type-validation.patch	MED	cherry-pick	40d4ead93ebe32d10ae4afbc84c787f88591e115	wifi: cfg80211: Fix interface type validation
+0307-ext4-do-not-BUG-when-INLINE_DATA_FL-lacks-system.dat.patch	HIGH	cherry-pick	bef40c597c1389da4fbd00111070055b94c749e7	ext4: do not BUG when INLINE_DATA_FL lacks
+0308-media-uvcvideo-Fix-1-byte-out-of-bounds-read-in-uvc_.patch	HIGH	cherry-pick	f773d2dc4d30c9a4ed22993c73c01c7e9b8ef320	media: uvcvideo: Fix 1-byte out-of-bounds read in
+0309-fs-buffer-fix-use-after-free-when-call-bh_read-helpe.patch	HIGH	cherry-pick	589109f4e16f51738bf77e9c3bc72caa43ef125c	fs/buffer: fix use-after-free when call bh_read()
+0310-cdc-acm-Add-DISABLE_ECHO-quirk-for-GE-HealthCare-UI-.patch	LOW	cherry-pick	43f8d47eaa36c16eb0beafdedbfba51220b4fe69	cdc-acm: Add DISABLE_ECHO quirk for GE HealthCare UI
+0311-usb-cdc-acm-Check-control-transfer-buffer-size-befor.patch	LOW	cherry-pick	33c7bcf51ebd3423a6523d3bd2639c963d3d3d16	usb: cdc-acm: Check control transfer buffer size
+0312-USB-cdc-acm-do-not-log-successful-probe-on-later-err.patch	LOW	cherry-pick	e17a14b94deeaf6b30ac7208820f4b7ff3b32bd4	USB: cdc-acm: do not log successful probe on later
+0313-cdc-acm-fix-race-between-initial-clearing-halt-and-o.patch	HIGH	cherry-pick	7c42afbd1d5f8d9ede486e9bc9551f6f5c52264f	cdc-acm: fix race between initial clearing halt and
+0314-f2fs-fix-to-avoid-out-of-boundary-access-in-dnode-pa.patch	HIGH	cherry-pick	f3e38c536b2a9011fef8fa7a07cb83138a32371c	f2fs: fix to avoid out-of-boundary access in dnode
+0315-Bluetooth-fix-use-after-free-in-device_for_each_chil.patch	HIGH	cherry-pick	0d84d849ca72711eb07c4cb032b141363dd6594e	Bluetooth: fix use-after-free in
+0316-NFS-Fix-up-commit-deadlocks.patch	HIGH	cherry-pick	81694914453679ce5bc44c2ae4fa290cedf7ef3b	NFS: Fix up commit deadlocks
+0317-nfs-fix-UAF-in-direct-writes.patch	HIGH	cherry-pick	18d5f74c5df5a6fed3aa90ce64afec0738e39632	nfs: fix UAF in direct writes
+0318-ALSA-usb-audio-Fix-size-validation-in-convert_chmap_.patch	MED	cherry-pick	c1971abd7861bc002f2a8680e5c79a7297c7ad83	ALSA: usb-audio: Fix size validation in
+0319-ALSA-usb-audio-Use-correct-sub-type-for-UAC3-feature.patch	MED	cherry-pick	7c61acaaf729bc4adceac4747514e429f74b4f20	ALSA: usb-audio: Use correct sub-type for UAC3
+0320-sctp-initialize-more-fields-in-sctp_v6_from_sk.patch	HIGH	cherry-pick	2120bbab55dacc671085eb25985b7520c0ba5aef	sctp: initialize more fields in sctp_v6_from_sk()
+0321-UPSTREAM-mmap-locking-API-initial-implementation-as-.patch	HIGH	cherry-pick	fee2a623e1e468bef57262936f403a7db6b8c0be	UPSTREAM: mmap locking API: initial implementation as
+0322-UPSTREAM-tty-ldsem-Convert-to-regular-lockdep-annota.patch	HIGH	cherry-pick	f56475240097ed2e4a3bacd29dadf0ca23693f12	UPSTREAM: tty/ldsem: Convert to regular lockdep
+0323-UPSTREAM-bpf-Fix-stackmap-overflow-check-on-32-bit-a.patch	HIGH	cherry-pick	5b055efe6507d8748a736faab5db9b7c36979c4e	UPSTREAM: bpf: Fix stackmap overflow check on 32-bit
+0324-UPSTREAM-fuse-add-locking-to-max_background-and-cong.patch	HIGH	cherry-pick	3471529503e7b8e60ccdd1c4bd14c255e0663631	UPSTREAM: fuse: add locking to max_background and
+0325-BACKPORT-fuse-fix-request-limit.patch	MED	cherry-pick	67cbef42c4bcbe10a4a968ec9c14d7bd4a6c7f6c	BACKPORT: fuse: fix request limit
+0326-media-tunner-xc5000-Refactor-firmware-load.patch	LOW	cherry-pick	7461e75c36f3660b49b02d9a9307789ec294d7e6	media: tunner: xc5000: Refactor firmware load
+0327-media-tuner-xc5000-Fix-use-after-free-in-xc5000_rele.patch	HIGH	cherry-pick	05d501347c2df3ae9bd5d7f380dcf406dbb5afc6	media: tuner: xc5000: Fix use-after-free in
+0328-Input-uinput-zero-initialize-uinput_ff_upload_compat.patch	HIGH	cherry-pick	1802457ef8255d717ecef81338909d3fd49347b6	Input: uinput - zero-initialize
+0329-tcp-Don-t-call-reqsk_fastopen_remove-in-tcp_conn_req.patch	HIGH	cherry-pick	ec305d3033b9030213618c5ef05b05a3f980771f	tcp: Don't call reqsk_fastopen_remove() in
+0330-rtc-interface-Fix-long-standing-race-when-setting-al.patch	HIGH	cherry-pick	090acf3790e9b616f75946e18e120baa771682f7	rtc: interface: Fix long-standing race when setting
+0331-ext4-detect-invalid-INLINE_DATA-EXTENTS-flag-combina.patch	HIGH	cherry-pick	3c4782498cd3a0fa1956683e4ab87e4871eb76bf	ext4: detect invalid INLINE_DATA + EXTENTS flag
+0332-vfs-Don-t-leak-disconnected-dentries-on-umount.patch	HIGH	cherry-pick	59462dd58c468c38ae4e78b9d3b282cd562a3d9f	vfs: Don't leak disconnected dentries on umount
+0333-tracing-Fix-race-condition-in-kprobe-initialization-.patch	HIGH	cherry-pick	fe026547bb8228cc1b0718b2b78758c97c961346	tracing: Fix race condition in kprobe initialization
+0334-ipv6-np-rxpmtu-race-annotation.patch	HIGH	cherry-pick	a5b7acef872ea28d7dedee7a89d70a8bfdde095c	ipv6: np->rxpmtu race annotation
+0335-Bluetooth-SCO-Fix-UAF-on-sco_conn_free.patch	HIGH	cherry-pick	087c664f20456485e2b1f6cd8dc752d43c376790	Bluetooth: SCO: Fix UAF on sco_conn_free
+0336-sctp-Prevent-TOCTOU-out-of-bounds-write.patch	HIGH	cherry-pick	9ac7497664a0c298c0244af3c5b52beff108da2b	sctp: Prevent TOCTOU out-of-bounds write
+0337-Bluetooth-L2CAP-export-l2cap_chan_hold-for-modules.patch	HIGH	cherry-pick	05766c8e34692198cde1c002c95f39d674032094	Bluetooth: L2CAP: export l2cap_chan_hold for modules
+0338-ALSA-usb-audio-Fix-NULL-pointer-dereference-in-snd_u.patch	HIGH	cherry-pick	468fcd57b27d723aff0e985b9c06c0f2b990bdfe	ALSA: usb-audio: Fix NULL pointer dereference in
+0339-mm-ksm-fix-flag-dropping-behavior-in-ksm_madvise.patch	HIGH	cherry-pick	0071d25c00003e6aac0e055a68afce0a162828ae	mm/ksm: fix flag-dropping behavior in ksm_madvise
+0340-scsi-sg-Do-not-sleep-in-atomic-context.patch	HIGH	cherry-pick	dab39d2520f57c3e95715301bbb3290851a07b38	scsi: sg: Do not sleep in atomic context
+0341-fs-file-fix-the-check-in-find_next_fd.patch	LOW	cherry-pick	5611e11988535125b3a05305680851ff587702a9	fs/file: fix the check in find_next_fd()
+0342-protect-the-fetch-of-fd-fd-in-do_dup2-from-mispredic.patch	LOW	cherry-pick	ed42e8ff509d2a61c6642d1825032072dab79f26	protect the fetch of ->fd[fd] in do_dup2() from
+0343-fs-Prevent-file-descriptor-table-allocations-exceedi.patch	LOW	cherry-pick	1078c92627a58c4af4e576ff0ea57fc2f9cff5e2	fs: Prevent file descriptor table allocations
+0344-alloc_fdtable-change-calling-conventions.patch	LOW	cherry-pick	7c1742631e3b67a1aa07a4c78cd1caccc2e32d44	alloc_fdtable(): change calling conventions.
+0345-UPSTREAM-open-add-close_range.patch	LOW	cherry-pick	29db524db139449ddcc3ca3dfd5cc2d5c46e26ec	UPSTREAM: open: add close_range()
+0346-UPSTREAM-close_range-add-CLOSE_RANGE_UNSHARE.patch	LOW	cherry-pick	e3ff5b0bc54ab84e29543a2fb1931a366620cb5a	UPSTREAM: close_range: add CLOSE_RANGE_UNSHARE
+0347-UPSTREAM-close_range-unshare-all-fds-for-CLOSE_RANGE.patch	HIGH	cherry-pick	bf7d0b0afd2b76aa304055efce03344edf4a17cc	UPSTREAM: close_range: unshare all fds for
+0348-UPSTREAM-fs-close_range-add-flag-CLOSE_RANGE_CLOEXEC.patch	LOW	cherry-pick	4d9e209b46e56e5a5c266f93b0bec5e76ccf452d	UPSTREAM: fs, close_range: add flag
+0349-UPSTREAM-file-fix-close_range-for-unshare-cloexec.patch	HIGH	cherry-pick	233e72a70626d098234061f0456ab7031e572482	UPSTREAM: file: fix close_range() for unshare+cloexec
+0350-sctp-prevent-possible-shift-out-of-bounds-in-sctp_tr.patch	HIGH	cherry-pick	e63f9ad66558f82b5ab586e8d1904f36e978cf2c	sctp: prevent possible shift-out-of-bounds in
+0351-usb-storage-Fix-memory-leak-in-USB-bulk-transport.patch	HIGH	cherry-pick	e299d0186896ec2143ba9b6c2cb5245cb6549cc5	usb: storage: Fix memory leak in USB bulk transport
+0352-fs-writeback-fix-use-after-free-in-__mark_inode_dirt.patch	HIGH	cherry-pick	7c4a78df3556772361475f5a9986cc4123b7572c	fs: writeback: fix use-after-free in
+0353-ovl-fix-UAF-in-ovl_dentry_update_reval-by-moving-dpu.patch	HIGH	cherry-pick	c69561c569471e1755b981e40494fa52674d3dfb	ovl: fix UAF in ovl_dentry_update_reval by moving
+0354-UPSTREAM-SELinux-Remove-cred-security-blob-poisoning.patch	LOW	cherry-pick	13bde02df9033f12cb3347c1cb78936807b34535	UPSTREAM: SELinux: Remove cred security blob
+0355-UPSTREAM-SELinux-Abstract-use-of-cred-security-blob.patch	LOW	cherry-pick	162258a3f63e46ac1db891765af08459ae1eed85	UPSTREAM: SELinux: Abstract use of cred security blob
+0356-UPSTREAM-SELinux-Abstract-use-of-file-security-blob.patch	LOW	cherry-pick	0022fb5db4de4734ea2729782c202597712a7c13	UPSTREAM: SELinux: Abstract use of file security blob
+0357-UPSTREAM-SELinux-Abstract-use-of-inode-security-blob.patch	LOW	cherry-pick	0b670b34e354c5a4f521d49c670e5fb8aeface71	UPSTREAM: SELinux: Abstract use of inode security
+0358-UPSTREAM-selinux-fix-residual-uses-of-current_securi.patch	LOW	cherry-pick	95e9ad4177bdc77eef7a13764398bcf961f864b2	UPSTREAM: selinux: fix residual uses of
+0359-UPSTREAM-selinux-remove-redundant-selinux_nlmsg_perm.patch	LOW	cherry-pick	3ffe7ef6b8c2dd82d658340d742e7f1deaf16cf8	UPSTREAM: selinux: remove redundant
+0360-UPSTREAM-selinux-remove-unnecessary-selinux-cred-req.patch	LOW	cherry-pick	6ae6f24ab281254bd9cc416ce4d67fa34968571b	UPSTREAM: selinux: remove unnecessary selinux cred
+0361-UPSTREAM-selinux-don-t-open-code-a-loop-in-sb_finish.patch	LOW	cherry-pick	a1c2634bd3a653e6db550ecd873f2fcc52c3ce5d	UPSTREAM: selinux; don't open-code a loop in
+0362-UPSTREAM-selinux-try-security-xattr-after-genfs-for-.patch	LOW	cherry-pick	f64f891a934137d771b452351b6d05dffd45da95	UPSTREAM: selinux: try security xattr after genfs for
+0363-UPSTREAM-selinux-properly-handle-multiple-messages-i.patch	HIGH	cherry-pick	767086f9593b7910f1fcc5ee80d5e7a756fa42da	UPSTREAM: selinux: properly handle multiple messages
+0364-UPSTREAM-arm64-locking-atomics-Use-instrumented-atom.patch	HIGH	cherry-pick	e6c433928aa53e625e6e35c64f43b7dc67f6d71d	UPSTREAM: arm64, locking/atomics: Use instrumented
+0365-UPSTREAM-locking-atomic-arm64-Use-s64-for-atomic64.patch	HIGH	cherry-pick	a702a03a170b4ff23545f826d90f23f242395be6	UPSTREAM: locking/atomic, arm64: Use s64 for atomic64
+0366-xfrm-delete-x-tunnel-as-we-delete-x.patch	LOW	cherry-pick	002c4483ac8b8b3b05a01e802d32275e47d90031	xfrm: delete x->tunnel as we delete x
+0367-Revert-xfrm-destroy-xfrm_state-synchronously-on-net-.patch	LOW	cherry-pick	1e7236c96c94be483a3a8eff462ddbc997ec881c	Revert "xfrm: destroy xfrm_state synchronously on net
+0368-xfrm-also-call-xfrm_state_delete_tunnel-at-destroy-t.patch	HIGH	cherry-pick	3f6e24f5bfc6a463c5f9117ab67c6e35a4fa4497	xfrm: also call xfrm_state_delete_tunnel at destroy
+0369-xfrm-flush-all-states-in-xfrm_state_fini.patch	HIGH	cherry-pick	41df65c10d182c6dc876e4f256132c9db939f8f4	xfrm: flush all states in xfrm_state_fini
+0370-ext4-refresh-inline-data-size-before-write-operation.patch	HIGH	cherry-pick	6ee100f42b39ff9930823dc4f0b1ac61ae1ace3a	ext4: refresh inline data size before write
+0371-ext4-add-i_data_sem-protection-in-ext4_destroy_inlin.patch	HIGH	cherry-pick	6759c27816aaabc6ccd331355f0f67ea7e84a5ae	ext4: add i_data_sem protection in
+0372-smack-fix-bug-unprivileged-task-can-create-labels.patch	HIGH	cherry-pick	c91529762d9b960ee69888a7fd1ce6b7c9886fba	smack: fix bug: unprivileged task can create labels
+0373-crypto-asymmetric_keys-prevent-overflow-in-asymmetri.patch	HIGH	cherry-pick	7d15f3a13996930847b5badf73eec2c7a5318dfb	crypto: asymmetric_keys - prevent overflow in
+0374-regulator-core-Protect-regulator_supply_alias_list-w.patch	HIGH	cherry-pick	c1f58aac5cdf32d741b40e9ad144427eb0d6735f	regulator: core: Protect regulator_supply_alias_list
+0375-netfilter-nf_conncount-reduce-unnecessary-GC.patch	LOW	cherry-pick	081363e24555a68abdf58a234bafaf0c45d2e2f0	netfilter: nf_conncount: reduce unnecessary GC
+0376-netfilter-nf_conncount-garbage-collection-is-not-ski.patch	HIGH	cherry-pick	ec9f4d262a358ea80509d46be1ac08e57b8dc7ac	netfilter: nf_conncount: garbage collection is not
+0377-ALSA-usb-mixer-us16x08-validate-meter-packet-indices.patch	MED	cherry-pick	094854e4cff1ceb46d1a71167ba978302b7667f3	ALSA: usb-mixer: us16x08: validate meter packet
+0378-ipv4-Fix-reference-count-leak-when-using-error-route.patch	HIGH	cherry-pick	ed7bf0ad5cbcd2c4583fe86e7ffd46e17d709465	ipv4: Fix reference count leak when using error
+0379-HID-core-Harden-s32ton-against-conversion-to-0-bits.patch	HIGH	cherry-pick	4d54bea0b4037c0a66166a1c6676ae686eb3931b	HID: core: Harden s32ton() against conversion to 0
+0380-usb-gadget-udc-fix-use-after-free-in-usb_gadget_stat.patch	HIGH	cherry-pick	f429599e0986684ed636029ea9b8b8ee3d209def	usb: gadget: udc: fix use-after-free in
+0381-f2fs-fix-to-avoid-updating-zero-sized-extent-in-exte.patch	HIGH	cherry-pick	802ce569b7bda40f5cb79442df9b73442fe4dafe	f2fs: fix to avoid updating zero-sized extent in
+0382-scsi-iscsi_tcp-Fix-UAF-during-logout-when-accessing-.patch	HIGH	cherry-pick	a72a392c2a283f363537ca1502ac99818e1ec59d	scsi: iscsi_tcp: Fix UAF during logout when accessing
+0383-wifi-avoid-kernel-infoleak-from-struct-iw_point.patch	HIGH	cherry-pick	24276c66b053571c8b667c9a19dd11ab0d3c41ab	wifi: avoid kernel-infoleak from struct iw_point
+0384-net-sock-fix-hardened-usercopy-panic-in-sock_recv_er.patch	HIGH	cherry-pick	8e8e5bbc74350ccc3f29babf6cf5c10abaa37846	net: sock: fix hardened usercopy panic in
+0385-arp-do-not-assume-dev_hard_header-does-not-change-sk.patch	HIGH	cherry-pick	2d36f6b49697d2c9d0b8b28e7cc0f0a155636fc9	arp: do not assume dev_hard_header() does not change
+0386-jbd2-avoid-bug_on-in-jbd2_journal_get_create_access-.patch	HIGH	cherry-pick	dfc7959abbfb3fd16568ad5d5e8aae7454cb0118	jbd2: avoid bug_on in
+0387-ext4-clear-EXT4_GROUP_INFO_WAS_TRIMMED_BIT-even-moun.patch	LOW	cherry-pick	6f44db60f9c42265e1e61596994f457f3c30d432	ext4: clear EXT4_GROUP_INFO_WAS_TRIMMED_BIT even
+0388-ext4-fix-incorrect-group-number-assertion-in-mb_chec.patch	LOW	cherry-pick	1c9ca7a97be8a1d98614e3854017aa9b2834e3a5	ext4: fix incorrect group number assertion in
+0389-ext4-remove-unused-return-value-of-__mb_check_buddy.patch	LOW	cherry-pick	c5b54c0dd1d7e5b578b6316f01d2e0d49fc8668c	ext4: remove unused return value of __mb_check_buddy
+0390-ext4-improve-integrity-checking-in-__mb_check_buddy-.patch	MED	cherry-pick	123ee51e51ca36bde70178213d4f2f54e38ad734	ext4: improve integrity checking in __mb_check_buddy
+0391-UPSTREAM-bpf-Explicitly-check-accesses-to-bpf_sock_a.patch	HIGH	cherry-pick	84cbdc609f58838b3fced9e199d9b68f2bb08ca3	UPSTREAM: bpf: Explicitly check accesses to
+0392-UPSTREAM-net-rtmsg_to_fib6_config-use-new-style-stru.patch	MED	cherry-pick	ee86d8a0c6185aa0c647cba8f0580fdf478a6ad4	UPSTREAM: net: rtmsg_to_fib6_config() - use new style
+0393-net-sctp-fix-a-null-dereference-in-sctp_disposition-.patch	LOW	cherry-pick	f46f61104cc808e1260602bc8bae4ed82d849632	net/sctp: fix a null dereference in sctp_disposition
+0394-sctp-Fix-MAC-comparison-to-be-constant-time.patch	LOW	cherry-pick	4b83320847232cbf20648d7401c9e6481777435c	sctp: Fix MAC comparison to be constant-time
+0395-sctp-sm_statefuns-Fix-spelling-mistakes.patch	LOW	cherry-pick	c069ac265f21dbc218778fc11bd98f62f8d1d34b	sctp: sm_statefuns: Fix spelling mistakes
+0396-sctp-move-SCTP_CMD_ASSOC_SHKEY-right-after-SCTP_CMD_.patch	HIGH	cherry-pick	fcc8833015abd20a3f07566414215c654bf9843d	sctp: move SCTP_CMD_ASSOC_SHKEY right after
+0397-crypto-authencesn-reject-too-short-AAD-assoclen-8-to.patch	MED	cherry-pick	949e09166db88124f3c02fa509c8eaded0909f8e	crypto: authencesn - reject too-short AAD
+0398-regmap-Fix-race-condition-in-hwspinlock-irqsave-rout.patch	HIGH	cherry-pick	4cc0514eacecda2f5c9c050c599c3adf6bdb47fc	regmap: Fix race condition in hwspinlock irqsave
+0399-usbnet-limit-max_mtu-based-on-device-s-hard_mtu.patch	MED	cherry-pick	7345cdc968b5fdf35c9dbec03b9afb6d927755c8	usbnet: limit max_mtu based on device's hard_mtu
+0400-of-fix-reference-count-leak-in-of_alias_scan.patch	MED	cherry-pick	4a0c4e8b71fabc757eb8e74886d2c275c60bd0d7	of: fix reference count leak in of_alias_scan()
+0401-ALSA-usb-audio-Fix-use-after-free-in-snd_usb_mixer_f.patch	HIGH	cherry-pick	85443b17488c4e074a045a39f4cf67b12d6a7558	ALSA: usb-audio: Fix use-after-free in
+0402-wifi-cfg80211-Fix-bitrate-calculation-overflow-for-H.patch	HIGH	cherry-pick	dee12f8bd770ac669bea31b7b6e53d0ef945c7af	wifi: cfg80211: Fix bitrate calculation overflow for
+0403-l2tp-avoid-one-data-race-in-l2tp_tunnel_del_work.patch	HIGH	cherry-pick	1f85341cc335ab481f198df13118a7ce6614f74b	l2tp: avoid one data-race in l2tp_tunnel_del_work()
+0404-f2fs-fix-to-avoid-UAF-in-f2fs_write_end_io.patch	HIGH	cherry-pick	d6d8cd14b84c8addce7a2b31b4d30d6376ae8d76	f2fs: fix to avoid UAF in f2fs_write_end_io()
+0405-kgsl-Avoid-use-after-free-in-kgsl_destroy_ion.patch	HIGH	cherry-pick	a063efda6e80ac1fdb6bb9435f322f1ee89d5057	kgsl: Avoid use after free in kgsl_destroy_ion()
+0406-kgsl-Add-buffer-overflow-check-for-perfcounter-dynam.patch	HIGH	cherry-pick	5ec500f71729ac5ad7c5c399fc22a19751f92337	kgsl: Add buffer overflow check for perfcounter
+0407-UPSTREAM-net-inet_rtm_getroute-use-new-style-struct-.patch	MED	cherry-pick	8dd488413b65079bce57f845ee3cf8b3a5de6bb7	UPSTREAM: net: inet_rtm_getroute() - use new style
+0408-BACKPORT-netlink-Add-strict-version-of-nlmsg_parse-a.patch	LOW	cherry-pick	47f2473fafb7039db35268bfc5fcf242e31a6bd4	BACKPORT: netlink: Add strict version of nlmsg_parse
+0409-BACKPORT-netlink-move-extack-setting-into-validate_n.patch	MED	cherry-pick	e6ec811fe9a8c7ec5e69022b5bbcf55eec1f0322	BACKPORT: netlink: move extack setting into
+0410-UPSTREAM-netlink-allow-NLA_NESTED-to-specify-nested-.patch	MED	cherry-pick	4e090aa447fb176df7bd2dcf55583d66aa224a03	UPSTREAM: netlink: allow NLA_NESTED to specify nested
+0411-UPSTREAM-netlink-add-nested-array-policy-validation.patch	MED	cherry-pick	53c90bdfd69ab8e4d1ab484d2e2680862a58c1f0	UPSTREAM: netlink: add nested array policy validation
+0412-PM-sleep-wakeirq-harden-dev_pm_clear_wake_irq-agains.patch	HIGH	cherry-pick	eb4ef43d1d90b7870aacc11f13c6798fe5cce137	PM: sleep: wakeirq: harden dev_pm_clear_wake_irq()
+0413-pstore-ram-fix-buffer-overflow-in-persistent_ram_sav.patch	HIGH	cherry-pick	ac13d7ba72df5c74cc1276fecdc5eebaf8f2c98a	pstore/ram: fix buffer overflow in
+0414-fat-avoid-parent-link-count-underflow-in-rmdir.patch	HIGH	cherry-pick	31e8035b626c29413d787d71d299a1c5c6bc097e	fat: avoid parent link count underflow in rmdir
+0415-ucount-check-for-CAP_SYS_RESOURCE-using-ns_capable_n.patch	HIGH	cherry-pick	f3df9fc31507d4fe37a6578cdf0a50df81f16e38	ucount: check for CAP_SYS_RESOURCE using
+0416-ovl-Fix-uninit-value-in-ovl_fill_real.patch	HIGH	cherry-pick	a775115f3b1380b374ed2cc374e5954ef19e46ef	ovl: Fix uninit-value in ovl_fill_real
+0417-netfilter-nf_conntrack_h323-don-t-pass-uninitialised.patch	MED	cherry-pick	445618ab9cf7eee84af36a62224d553fc8ffacbf	netfilter: nf_conntrack_h323: don't pass
+0418-bonding-alb-fix-UAF-in-rlb_arp_recv-during-bond-up-d.patch	HIGH	cherry-pick	8c280cccfbfad2e3f79e0077a6b1a9bf318342db	bonding: alb: fix UAF in rlb_arp_recv during bond
+0419-rtc-interface-Alarm-race-handling-should-not-discard.patch	HIGH	cherry-pick	71f3316b08aea88089751986f04110e67c45a54c	rtc: interface: Alarm race handling should not
+0420-ipv4-fib-Annotate-access-to-struct-fib_alias.fa_stat.patch	HIGH	cherry-pick	ea8821be283c74879bdb12d00019bb71c3c93107	ipv4: fib: Annotate access to struct
+0421-PCI-Fix-pci_slot_lock-device-locking.patch	HIGH	cherry-pick	2ed695be8b1be444fec129f3611b0415e96ba067	PCI: Fix pci_slot_lock () device locking
+0422-lan78xx-Fix-race-condition-in-disconnect-handling.patch	HIGH	cherry-pick	f9587ec2eacc7e17a2a4d8cfd135ea144e1e66f6	lan78xx: Fix race condition in disconnect handling
+0423-Bluetooth-L2CAP-Fix-missing-key-size-check-for-L2CAP.patch	HIGH	cherry-pick	7f6a2970bccd1aeab1689fc99093ac9c7b60b2db	Bluetooth: L2CAP: Fix missing key size check for
+0424-netfilter-nf_conntrack_h323-fix-OOB-read-in-decode_c.patch	HIGH	cherry-pick	0c4bab03f15bca115da72091e65a8a4d0278b16d	netfilter: nf_conntrack_h323: fix OOB read in
+0425-dm-clear-cloned-request-bio-pointer-when-last-clone-.patch	HIGH	cherry-pick	60e770aadeab4f0bd497796efafb87fa6df88aa7	dm: clear cloned request bio pointer when last clone
+0426-fbdev-of-display_timing-fix-refcount-leak-in-of_get_.patch	MED	cherry-pick	bf098fbe0321e0fff932b0ec0a54e3d000969eb5	fbdev: of: display_timing: fix refcount leak in
+0427-xfrm6-fix-uninitialized-saddr-in-xfrm6_get_saddr.patch	HIGH	cherry-pick	35f3dec30c90e41b4f0de363a44a2e1d3e2935f5	xfrm6: fix uninitialized saddr in xfrm6_get_saddr()
+0428-Bluetooth-L2CAP-Fix-L2CAP-MTU-negotiation.patch	LOW	cherry-pick	ac1f7e9235689407ac11286e5f227f7f8ae2011b	Bluetooth: L2CAP: Fix L2CAP MTU negotiation
+0429-Bluetooth-L2CAP-Fix-attempting-to-adjust-outgoing-MT.patch	LOW	cherry-pick	c6c13861ad6fe8febe3445863ca518c6d2f2128e	Bluetooth: L2CAP: Fix attempting to adjust outgoing
+0430-Bluetooth-l2cap-Check-encryption-key-size-on-incomin.patch	LOW	cherry-pick	b07d69c0095c6e3c59b624e43934d04d6b1df7fb	Bluetooth: l2cap: Check encryption key size on
+0431-Bluetooth-Enforce-key-size-of-16-bytes-on-FIPS-level.patch	LOW	cherry-pick	390fad321bee3c41e883fba066d34864b14df89a	Bluetooth: Enforce key size of 16 bytes on FIPS level
+0432-Bluetooth-L2CAP-Fix-not-checking-l2cap_chan-security.patch	HIGH	cherry-pick	0bbc91dd57661bac5ebf0ac55a8f666922fc2b66	Bluetooth: L2CAP: Fix not checking l2cap_chan
+0433-qcacld-3.0-Fix-the-compiler-error-Argument-list-too-.patch	HIGH	cherry-pick	afa23372517d48d83eaac59bf208d7e8c6083bd0	qcacld-3.0: Fix the compiler error- Argument list too
+0434-ALSA-usb-audio-Use-correct-version-for-UAC3-header-v.patch	MED	cherry-pick	9091f9ed2db29d1be10ec219f833186d65cb7ae4	ALSA: usb-audio: Use correct version for UAC3 header
+0435-wifi-radiotap-reject-radiotap-with-unknown-bits.patch	HIGH	cherry-pick	1168434deec3f6132db38a580024805676e7b9e3	wifi: radiotap: reject radiotap with unknown bits
+0436-cgroup-fix-race-between-task-migration-and-iteration.patch	HIGH	cherry-pick	9b49310f77105444479111ad4e4f04877a794c60	cgroup: fix race between task migration and iteration
+0437-media-dvb-net-fix-OOB-access-in-ULE-extension-header.patch	HIGH	cherry-pick	12cc36fe2add483f68f46755aeae45793ed71abe	media: dvb-net: fix OOB access in ULE extension
+0438-Bluetooth-L2CAP-Validate-L2CAP_INFO_RSP-payload-leng.patch	HIGH	cherry-pick	c25a662a6e7818bb3768c79c808101956c0efd3c	Bluetooth: L2CAP: Validate L2CAP_INFO_RSP payload
+0439-tracing-Fix-syscall-events-activation-by-ensuring-re.patch	MED	cherry-pick	c2f5ba0c20a69a04db90d4f5f1beb134706269cc	tracing: Fix syscall events activation by ensuring
+0440-netfilter-ctnetlink-remove-refcounting-in-expectatio.patch	MED	cherry-pick	a0ef8a613e5a451665c7b5e1d4a763f3f1cc508f	netfilter: ctnetlink: remove refcounting in
+0441-netfilter-ctnetlink-fix-use-after-free-in-ctnetlink_.patch	HIGH	cherry-pick	a3837ffbc8a90173e4b0ee2aa8a26e81e9fa6f0b	netfilter: ctnetlink: fix use-after-free in
+0442-netfilter-nf_conntrack_h323-fix-OOB-read-in-decode_i.patch	HIGH	cherry-pick	bee320b9230eb223d04e263afa3bd4329151fc7e	netfilter: nf_conntrack_h323: fix OOB read in
+0443-PM-runtime-Fix-a-race-condition-related-to-device-re.patch	HIGH	cherry-pick	6c7066c90ff5d52cdabc7060cc3955aa2cb9da90	PM: runtime: Fix a race condition related to device
+0444-icmp-fix-NULL-pointer-dereference-in-icmp_tag_valida.patch	HIGH	cherry-pick	493b5463c3d3487ca5a55d3e6273851bc0f65dd7	icmp: fix NULL pointer dereference in
+0445-af_key-validate-families-in-pfkey_send_migrate.patch	HIGH	cherry-pick	f9f85ebad5ee273533b90cbd5837cdb7b0d2b337	af_key: validate families in pfkey_send_migrate()
+0446-Bluetooth-L2CAP-Validate-PDU-length-before-reading-S.patch	HIGH	cherry-pick	c2779b10eeed6133319ea962711d906a09cbd0eb	Bluetooth: L2CAP: Validate PDU length before reading
+0447-Bluetooth-L2CAP-Fix-null-ptr-deref-on-l2cap_sock_rea.patch	HIGH	cherry-pick	c026fd39d3f12194592a2c6304cd68869f68e314	Bluetooth: L2CAP: Fix null-ptr-deref on
+0448-net-fix-fanout-UAF-in-packet_release-via-NETDEV_UP-r.patch	HIGH	cherry-pick	19c6688f27541da5548a2b88748fb08971eb5946	net: fix fanout UAF in packet_release() via NETDEV_UP
+0449-netfilter-nfnetlink_log-fix-uninitialized-padding-le.patch	MED	cherry-pick	32ec0f3ad13e7b1b25b22469ee1daa6d8e090bec	netfilter: nfnetlink_log: fix uninitialized padding
+0450-sysctl-fix-uninitialized-variable-in-proc_do_large_b.patch	MED	cherry-pick	0182283fa018c9ace2fd0d79b5c3a6e1d366e4aa	sysctl: fix uninitialized variable in
+0451-ext4-avoid-allocate-block-from-corrupted-group-in-ex.patch	HIGH	cherry-pick	2b6e9a2707c8dbcc10f692fdec7e9235f243b4b0	ext4: avoid allocate block from corrupted group in
+0452-ext4-reject-mount-if-bigalloc-with-s_first_data_bloc.patch	HIGH	cherry-pick	432839a5bd67fc802da60af6a6c31f945fa56d9a	ext4: reject mount if bigalloc with
+0453-ipv6-prevent-possible-UaF-in-addrconf_permanent_addr.patch	HIGH	cherry-pick	b3f73c594f69c127e354a46ab033eba579df9492	ipv6: prevent possible UaF in
+0454-netfilter-x_tables-restrict-xt_check_match-xt_check_.patch	HIGH	cherry-pick	f938620f0bd24a43e754692a473ac83f4771dd93	netfilter: x_tables: restrict
+0455-Bluetooth-MGMT-validate-LTK-enc_size-on-load.patch	MED	cherry-pick	7188b7cfd13419a4b15a7a654f111b256e36b979	Bluetooth: MGMT: validate LTK enc_size on load
+0456-net-sched-cls_fw-fix-NULL-pointer-dereference-on-sha.patch	HIGH	cherry-pick	b705f780ccd64b4349520bf32a6318196a083d3a	net/sched: cls_fw: fix NULL pointer dereference on
+0457-net-sched-cls_flow-fix-NULL-pointer-dereference-on-s.patch	HIGH	cherry-pick	efe9f0f545c48f82557b3b1dcd0cb7b96666d277	net/sched: cls_flow: fix NULL pointer dereference on
+0458-ipv6-avoid-overflows-in-ip6_datagram_send_ctl.patch	HIGH	cherry-pick	7f5cf9d7ca1181d990313cbda2fef202fe327a3c	ipv6: avoid overflows in ip6_datagram_send_ctl()
+0459-drm-ioc32-stop-speculation-on-the-drm_compat_ioctl-p.patch	HIGH	cherry-pick	5e583717f613117d566d92717d7dc7cd20913c33	drm/ioc32: stop speculation on the drm_compat_ioctl
+0460-bridge-br_nd_send-validate-ND-option-lengths.patch	MED	cherry-pick	63baf44e17cb671d83d4b21c220988456318e3bd	bridge: br_nd_send: validate ND option lengths
+0461-xfrm_user-fix-info-leak-in-build_report.patch	HIGH	cherry-pick	5162bcafabea79ac10142aff43765239846a5681	xfrm_user: fix info leak in build_report()
+0462-Input-uinput-fix-circular-locking-dependency-with-ff.patch	HIGH	cherry-pick	c94e901cfad2fb7f253c7dffe7b4ba4b9645e111	Input: uinput - fix circular locking dependency with
+0463-apparmor-validate-DFA-start-states-are-in-bounds-in-.patch	HIGH	cherry-pick	95fac7e6ed1c1df79373f01c994b705801098cf0	apparmor: validate DFA start states are in bounds in
+0464-apparmor-fix-limit-the-number-of-levels-of-policy-na.patch	MED	cherry-pick	00b876a97038e521b7579467a8f787c17f14c8b5	apparmor: fix: limit the number of levels of policy
+0465-apparmor-fix-side-effect-bug-in-match_char-macro-usa.patch	HIGH	cherry-pick	4a46b23c8e255fdc9bc9687198cd1a601b6d2827	apparmor: fix side-effect bug in match_char() macro
+0466-apparmor-Fix-double-free-of-ns_name-in-aa_replace_pr.patch	HIGH	cherry-pick	8c7bb1d1c3211b81a9a713b6c18a257c25c82f6b	apparmor: Fix double free of ns_name in
+0467-apparmor-fix-unprivileged-local-user-can-do-privileg.patch	HIGH	cherry-pick	90abeecaea0471b00c2e7742ea26629071ac98fb	apparmor: fix unprivileged local user can do
+0468-cpufreq-governor-Fix-negative-idle_time-handling-in-.patch	LOW	cherry-pick	b0dad98e25196d3f555bb23ab13efe4edee606a5	cpufreq: governor: Fix negative 'idle_time' handling
+0469-cpufreq-conservative-Reset-requested_freq-on-limits-.patch	LOW	cherry-pick	6b83403515c73b561133bd715762e3c8e1359a22	cpufreq: conservative: Reset requested_freq on limits
+0470-cpufreq-governor-Free-dbs_data-directly-when-gov-ini.patch	LOW	cherry-pick	e7bd85beb09be08fa924a56432bfe364218d4b56	cpufreq: governor: Free dbs_data directly when
+0471-cpufreq-governor-fix-double-free-in-cpufreq_dbs_gove.patch	HIGH	cherry-pick	eee0b6c9cfcc3ca1c819dd5d6656e700874552c2	cpufreq: governor: fix double free in
+0472-usb-gadget-u_ether-Fix-race-between-gether_disconnec.patch	HIGH	cherry-pick	c0651b1727aeabede6c80e6b056bdd205e615b7e	usb: gadget: u_ether: Fix race between
+0473-ipv6-fix-NULL-pointer-deref-in-ip6_rt_get_dev_rcu.patch	HIGH	cherry-pick	4378fb17e17719361ab768c112d5e3795d05d7ab	ipv6: fix NULL pointer deref in ip6_rt_get_dev_rcu()
+0474-ext4-convert-inline-data-to-extents-when-truncate-ex.patch	HIGH	cherry-pick	b5d57015561ade938edb4fdb75989a7f58c4923a	ext4: convert inline data to extents when truncate
+0475-apparmor-fix-missing-bounds-check-on-DEFAULT-table-i.patch	HIGH	cherry-pick	7b88ad1a672f4f8d596c630fbccbc22a49cf6432	apparmor: fix missing bounds check on DEFAULT table
+0476-netfilter-nft_ct-fix-use-after-free-in-timeout-objec.patch	HIGH	cherry-pick	94936979e2125b9b6cc272efe8ac6c58260cdebe	netfilter: nft_ct: fix use-after-free in timeout
+0477-UPSTREAM-net-ip6_redirect-use-new-style-struct-initi.patch	MED	cherry-pick	ca098cb2c032b998ac317096bcaffb4351190dde	UPSTREAM: net: ip6_redirect() - use new style struct
+0478-UPSTREAM-net-ip6_redirect_no_header-use-new-style-st.patch	MED	cherry-pick	429e82f56e68c8c525d2dad5c524cc8e1e4b6174	UPSTREAM: net: ip6_redirect_no_header() - use new
+0479-UPSTREAM-net-ip6_update_pmtu-use-new-style-struct-in.patch	MED	cherry-pick	e9937747ab6c2b175373ad51ad74e56929e1bb45	UPSTREAM: net: ip6_update_pmtu() - use new style
+0480-UPSTREAM-net-rtm_to_fib6_config-use-new-style-struct.patch	MED	cherry-pick	3beb1bae741f7a7bdfa57c529ac9244bd831fa7b	UPSTREAM: net: rtm_to_fib6_config() - use new style
+0481-UPSTREAM-net-inet6_rtm_getroute-use-new-style-struct.patch	MED	cherry-pick	8b6b9c40d74104ff516de34cde2e578c9ffba3de	UPSTREAM: net: inet6_rtm_getroute() - use new style
+0482-UPSTREAM-ipv6-Error-when-route-does-not-have-any-val.patch	HIGH	cherry-pick	aca2e58cef11f42dd2352807e8d3ad017f6598af	UPSTREAM: ipv6: Error when route does not have any
+0483-UPSTREAM-ipv4-Define-fib_get_nhs-when-CONFIG_IP_ROUT.patch	LOW	cherry-pick	0dd21692ed0209debc7049a065f9702509458acb	UPSTREAM: ipv4: Define fib_get_nhs when
+0484-dma-buf-fix-timeout-handling-in-dma_resv_wait_timeou.patch	LOW	cherry-pick	de3e92da1e7da96ead5f36230e47cc670063193a	dma-buf: fix timeout handling in
+0485-UPSTREAM-dma-buf-remove-shared-fence-staging-in-rese.patch	LOW	cherry-pick	3bce560e122b9f79ea957be7fdd9087c5e80d85b	UPSTREAM: dma-buf: remove shared fence staging in
+0486-BACKPORT-dma-buf-allow-reserving-more-than-one-share.patch	LOW	cherry-pick	c95367e65e084e1c467439ad5771eb11d25fdb2f	BACKPORT: dma-buf: allow reserving more than one
+0487-UPSTREAM-dma-buf-Update-reservation-shared_count-aft.patch	LOW	cherry-pick	1aedfe0f8ee0eeaa06b0a893b0428f9cfe895128	UPSTREAM: dma-buf: Update reservation shared_count
+0488-UPSTREAM-dma-buf-add-some-lockdep-asserts-to-the-res.patch	HIGH	cherry-pick	472d8ee2b01f7efcc7adbba5dc7983ab4285390a	UPSTREAM: dma-buf: add some lockdep asserts to the
+0489-UPSTREAM-dma-buf-clarify-locking-documentation-for-r.patch	HIGH	cherry-pick	c53a29cecdfcafd32437ce778ba30f3700fadb05	UPSTREAM: dma-buf: clarify locking documentation for
+0490-UPSTREAM-dma-fence-Simply-wrap-dma_fence_signal_lock.patch	HIGH	cherry-pick	9338f2ec1757ad3788f5eb1801e809e4132d965d	UPSTREAM: dma-fence: Simply wrap
+0491-UPSTREAM-iommu-Introduce-wrappers-around-dev-iommu_f.patch	HIGH	cherry-pick	cd86e3d1c58de388fece571e227cb40a3c1a0ee5	UPSTREAM: iommu: Introduce wrappers around
+0492-BACKPORT-locking-lockdep-Add-support-for-dynamic-key.patch	HIGH	cherry-pick	29fd2ac96ded0897e0e04f03a9e0605486e60b7f	BACKPORT: locking/lockdep: Add support for dynamic
+0493-UPSTREAM-bpf-Lift-hashtab-key_size-limit.patch	MED	cherry-pick	e0346f18eeefad0f9137aa957538a74d706d79b2	UPSTREAM: bpf: Lift hashtab key_size limit
+0494-UPSTREAM-pidfd-add-P_PIDFD-to-waitid.patch	LOW	cherry-pick	8ede132369ef2a748f999915125eb1fe7ff5364f	UPSTREAM: pidfd: add P_PIDFD to waitid()
+0495-UPSTREAM-exit-support-non-blocking-pidfds.patch	HIGH	cherry-pick	edd40ca9023b888827f2ca48010a8df0b905640e	UPSTREAM: exit: support non-blocking pidfds
+0496-UPSTREAM-bpf-Avoid-overflows-involving-hash-elem_siz.patch	HIGH	cherry-pick	cc1040e4b11d7e84ef617a36f16d39a9e897c499	UPSTREAM: bpf: Avoid overflows involving hash
+0497-BACKPORT-fs-add-file-and-path-permissions-helpers.patch	HIGH	cherry-pick	7048d3adab1a52a21355182920bb506090388bf9	BACKPORT: fs: add file and path permissions helpers
+0498-drivers-hwtracing-coresight-Fix-sometimes-uninitiali.patch	MED	cherry-pick	320d3d12627fcd26ba184d283aae6e6b81bb08cf	drivers: hwtracing: coresight: Fix
+0499-xfrm_user-fix-info-leak-in-build_mapping.patch	HIGH	cherry-pick	37a40f425e551facced660d505771af85a5d1ca9	xfrm_user: fix info leak in build_mapping()
+0500-netfilter-xt_multiport-validate-range-encoding-in-ch.patch	MED	cherry-pick	1a2937b18f5c88827166e0159a1999b54cba5408	netfilter: xt_multiport: validate range encoding in
+0501-HID-core-clamp-report_size-in-s32ton-to-avoid-undefi.patch	HIGH	cherry-pick	db0c1ceed4148fa6278b594a4decca0e381ca0dd	HID: core: clamp report_size in s32ton() to avoid
+0502-usb-gadget-f_ncm-validate-minimum-block_len-in-ncm_u.patch	HIGH	cherry-pick	758e52b6d939c229bebc1e858220871de0533b5d	usb: gadget: f_ncm: validate minimum block_len in
+0503-KVM-x86-Use-scratch-field-in-MMIO-fragment-to-hold-s.patch	HIGH	cherry-pick	fefbb7c9ddb1051e7c652106367c29614f576483	KVM: x86: Use scratch field in MMIO fragment to hold
+0504-mailbox-Prevent-out-of-bounds-access-in-of_mbox_inde.patch	HIGH	cherry-pick	14a71d7f8c7f6d39702aafddca94f058a1a2620e	mailbox: Prevent out-of-bounds access in
+0505-mm-blk-cgroup-fix-use-after-free-in-cgwb_release_wor.patch	HIGH	cherry-pick	90abf9a7b3c1c6cf20a9ec6073f3fd878e9c648f	mm: blk-cgroup: fix use-after-free in
+0506-ALSA-usb-audio-stop-parsing-UAC2-rates-at-MAX_NR_RAT.patch	HIGH	cherry-pick	abed8cfaf3a65e408ad179f62f20c0f87a2a936b	ALSA: usb-audio: stop parsing UAC2 rates at
+0507-ALSA-control-Validate-buf_len-before-strnlen-in-snd_.patch	MED	cherry-pick	39bfa59760db24394e5f3f70f56170b5ca8e4f3c	ALSA: control: Validate buf_len before strnlen() in
+0508-lib-ts_kmp-fix-integer-overflow-in-pattern-length-ca.patch	HIGH	cherry-pick	30518a75f93021f483adc167634b6dba1e3bead2	lib/ts_kmp: fix integer overflow in pattern length
+0509-fbdev-udlfb-add-vm_ops-to-dlfb_ops_mmap-to-prevent-u.patch	HIGH	cherry-pick	fd3630467b705cceed0c762b1fa85e5b021b18d4	fbdev: udlfb: add vm_ops to dlfb_ops_mmap to prevent
+0510-Bluetooth-L2CAP-Fix-null-ptr-deref-in-l2cap_sock_new.patch	HIGH	cherry-pick	c0ee5ef407671069136c0d20cffbf3f95a3d78f7	Bluetooth: L2CAP: Fix null-ptr-deref in
+0511-Bluetooth-L2CAP-Fix-null-ptr-deref-in-l2cap_sock_sta.patch	HIGH	cherry-pick	7d81e512b22a545375fa9652ad8a422c6e53afb8	Bluetooth: L2CAP: Fix null-ptr-deref in
+0512-dm-fix-a-buffer-overflow-in-ioctl-processing.patch	HIGH	cherry-pick	2c7be41ac6ffdc7102d656632e717b645d0ec62c	dm: fix a buffer overflow in ioctl processing
+0513-dm-verity-fec-correctly-reject-too-small-hash-device.patch	MED	cherry-pick	5937d1af535ffa7f0f7efb293627f26a944ea9af	dm-verity-fec: correctly reject too-small hash
+0514-sctp-revalidate-list-cursor-after-sctp_sendmsg_to_as.patch	HIGH	cherry-pick	61e5bb6e6655cf86b1ac7db14888f99f3233ca91	sctp: revalidate list cursor after
+0515-Bluetooth-L2CAP-Fix-null-ptr-deref-in-l2cap_sock_get.patch	HIGH	cherry-pick	d91416d1775a821f27d4a47ed88c91627132f268	Bluetooth: L2CAP: Fix null-ptr-deref in
+0516-locking-Fix-rwlock-support-in-linux-spinlock_up.h.patch	HIGH	cherry-pick	e210b5e6f1f4eb27bc192dfea40f921f6f8b6a47	locking: Fix rwlock support in <linux/spinlock_up.h>
+0517-ppp-require-CAP_NET_ADMIN-in-target-netns-for-unatta.patch	HIGH	cherry-pick	4fb7cb915c4f2b4449e7d08ed1ca11eeef734cf4	ppp: require CAP_NET_ADMIN in target netns for
+0518-HID-usbhid-fix-deadlock-in-hid_post_reset.patch	HIGH	cherry-pick	1f55d0821a16af18eac4a667a20eb3b000b233bf	HID: usbhid: fix deadlock in hid_post_reset()
+0519-ipv6-fix-possible-UAF-in-icmpv6_rcv.patch	HIGH	cherry-pick	24e4b1adfe16501c86036ed57424f9cecc939185	ipv6: fix possible UAF in icmpv6_rcv()
+0520-sctp-fix-OOB-write-to-userspace-in-sctp_getsockopt_p.patch	HIGH	cherry-pick	ee483b88317afc91e8ec001ed9858cbf71e4fde8	sctp: fix OOB write to userspace in
+0521-netfilter-conntrack-remove-sprintf-usage.patch	HIGH	cherry-pick	00473c0ca3b6ab8f6be5ad1e87e04c7059de58b7	netfilter: conntrack: remove sprintf usage
+0522-mailbox-add-sanity-check-for-channel-array.patch	MED	cherry-pick	ea3023ea2640ab9e7697514d2d5f894ed1ef0ed8	mailbox: add sanity check for channel array
+0523-ipv4-raw-reject-IP_HDRINCL-packets-with-ihl-5.patch	HIGH	cherry-pick	42753cf1a38c18fcd85f7747f654aa1c601d5890	ipv4: raw: reject IP_HDRINCL packets with ihl < 5
+0524-l2tp-Drop-large-packets-with-UDP-encap.patch	HIGH	cherry-pick	399668df31c4e5077cbadcdd0e8654da2db2254c	l2tp: Drop large packets with UDP encap
+0525-scsi-ufs-core-Improve-SCSI-abort-handling.patch	HIGH	cherry-pick	1fcac8c3061b741628467eca732d061dd39693f3	scsi: ufs: core: Improve SCSI abort handling
+0526-blk-mq-use-quiesced-elevator-switch-when-reinitializ.patch	HIGH	cherry-pick	58d2bb3f9d89672cd626a7253621668e93818a2f	blk-mq: use quiesced elevator switch when
+0527-crypto-authencesn-reject-short-ahash-digests-during-.patch	MED	cherry-pick	56af8c41450b4e064a5ef05ddff8dc5dd28d6db0	crypto: authencesn - reject short ahash digests
+0528-slip-reject-VJ-receive-packets-on-instances-with-no-.patch	HIGH	cherry-pick	ab156b7c83380c1287226188c30f6d39051653e8	slip: reject VJ receive packets on instances with no
+0529-ALSA-usb-audio-fix-null-pointer-dereference-on-point.patch	HIGH	cherry-pick	9d3768d274ab869c0703487be1f527ad434fdd7f	ALSA: usb-audio: fix null pointer dereference on
+0530-netfilter-ebtables-fix-OOB-read-in-compat_mtw_from_u.patch	HIGH	cherry-pick	fb73a7ff4e42fffc6e0daa4017c100ee90d44c7c	netfilter: ebtables: fix OOB read in
+0531-Bluetooth-L2CAP-fix-chan-ref-leak-in-l2cap_chan_time.patch	HIGH	cherry-pick	72ef83edfaaff6dc18c6a680378c1cc6d57c1ae9	Bluetooth: L2CAP: fix chan ref leak in
+0532-parport-Fix-race-between-port-and-client-registratio.patch	HIGH	cherry-pick	3839f5d8f83e2a2f5a307bb63cc40a4b61cd0d54	parport: Fix race between port and client
+0533-ipv6-validate-extension-header-length-before-copying.patch	HIGH	cherry-pick	2d74e479e38f2e4c61124cbb86f1351c5b87396b	ipv6: validate extension header length before copying
+0534-Bluetooth-hci_core-Fix-use-after-free-in-vhci_flush.patch	HIGH	cherry-pick	1315277b57700864b808ccc645626c39204254c9	Bluetooth: hci_core: Fix use-after-free in
+0535-bpf-Free-reuseport-cBPF-prog-after-RCU-grace-period.patch	HIGH	cherry-pick	2e64686258fa7677636b011deb35c7082f14ea0c	bpf: Free reuseport cBPF prog after RCU grace period.
+0536-i2c-dev-prevent-integer-overflow-in-I2C_TIMEOUT-ioct.patch	HIGH	cherry-pick	35113f016735a50a8b39eae8e26ec877697d1ce2	i2c: dev: prevent integer overflow in I2C_TIMEOUT
+0537-netfilter-conntrack_irc-fix-possible-out-of-bounds-r.patch	HIGH	cherry-pick	e0cd98e56d237850a5a4220f4b7418ad4b080cce	netfilter: conntrack_irc: fix possible out-of-bounds
+0538-sctp-purge-outqueue-on-stale-COOKIE-ECHO-handling.patch	HIGH	cherry-pick	65d3f267b7f9b2e3aa0bf98ce0aac0c0ba01dbad	sctp: purge outqueue on stale COOKIE-ECHO handling
+0539-signal-clear-JOBCTL_PENDING_MASK-for-caller-in-zap_o.patch	HIGH	cherry-pick	c8ad7645e95d657ca5d60b54af4b8263b08bda74	signal: clear JOBCTL_PENDING_MASK for caller in
+0540-ext4-validate-p_idx-bounds-in-ext4_ext_correct_index.patch	HIGH	cherry-pick	968f25f7dadb77a3423d8e8a321eb9475e591678	ext4: validate p_idx bounds in
+0541-ipv6-sit-reload-inner-IPv6-header-after-GSO-offloads.patch	HIGH	cherry-pick	506c2382349f13a74a7835838ab35c089e99c763	ipv6: sit: reload inner IPv6 header after GSO
+0542-f2fs-fix-UAF-caused-by-decrementing-sbi-nr_pages-in-.patch	HIGH	cherry-pick	89f8c906c804a4b09ece6da17bd16e82f33e2d71	f2fs: fix UAF caused by decrementing sbi->nr_pages[]
+0543-net-packet-fix-TOCTOU-race-on-mmap-d-vnet_hdr-in-tpa.patch	HIGH	cherry-pick	3023ea791ffffea0bed7f4be70e82df76db21c11	net/packet: fix TOCTOU race on mmap'd vnet_hdr in
+0544-Bluetooth-hci_event-fix-potential-UAF-in-SSP-passkey.patch	HIGH	cherry-pick	8c7bd3b8b921201920e96871fa01ee435138789d	Bluetooth: hci_event: fix potential UAF in SSP
+0545-Bluetooth-fix-UAF-in-l2cap_sock_cleanup_listen-vs-l2.patch	HIGH	cherry-pick	63eabb41bc2c5a1bc35e5e1754a003d8b17e5c88	Bluetooth: fix UAF in l2cap_sock_cleanup_listen() vs
+0546-net-skbuff-fix-missing-zerocopy-reference-in-pskb_ca.patch	HIGH	cherry-pick	abfd279e75f365dbcdbd19af095e4ddd9cd8111b	net: skbuff: fix missing zerocopy reference in
+0547-lib-crypto-mpi-Fix-integer-underflow-in-mpi_read_raw.patch	HIGH	cherry-pick	9293aead70aa3cee1cdf5ea0b4f4c7a9b401ceea	lib/crypto: mpi: Fix integer underflow in
+0548-apparmor-validate-default-DFA-states-are-in-bounds.patch	MED	cherry-pick	147fa180c9a5b0b444d253a6e98872415a4ee264	apparmor: validate default DFA states are in bounds
+0549-fuse-limit-FUSE_NOTIFY_RETRIEVE-to-uptodate-folios.patch	MED	cherry-pick	dce82cba96beb9b336bf909a6b24d0bf1099d587	fuse: limit FUSE_NOTIFY_RETRIEVE to uptodate folios
+0550-net-sched-cls_u32-use-skb_header_pointer_careful.patch	HIGH	cherry-pick	0b46c25e7b8128c7f32a549eb423eefcc7ae1e35	net/sched: cls_u32: use skb_header_pointer_careful()
+0551-vc_screen-fix-null-ptr-deref-in-vcs_notifier-during-.patch	HIGH	cherry-pick	0a7ea6954a1d20330007f8d0c8286f75adaf5a96	vc_screen: fix null-ptr-deref in vcs_notifier()
+0552-ext4-add-bounds-check-for-inline-data-length-in-ext4.patch	MED	cherry-pick	2c56485f205f01379ffeec3b791b2097696cd631	ext4: add bounds check for inline data length in
+0553-f2fs-validate-ACL-entry-sizes-in-f2fs_acl_from_disk.patch	HIGH	cherry-pick	9f7bc2faac194f0b0b38f357f0ad63e3db2fa63b	f2fs: validate ACL entry sizes in
+0554-Bluetooth-L2CAP-reject-BR-EDR-signaling-packets-over.patch	MED	cherry-pick	5303aa55cdfedbfa0db880fba6288ea72894e6ea	Bluetooth: L2CAP: reject BR/EDR signaling packets
+0555-net-sched-act_api-use-RCU-with-deferred-freeing-for-.patch	HIGH	cherry-pick	0c23ec2e235058cf435a6b3b1f1eaedc63d2de26	net/sched: act_api: use RCU with deferred freeing for
+0556-UPSTREAM-capabilities-Introduce-CAP_CHECKPOINT_RESTO.patch	HIGH	cherry-pick	083e987d39abdc2673f66244a2f8dd85442f3bcb	UPSTREAM: capabilities: Introduce
+0557-UPSTREAM-proc-allow-access-in-init-userns-for-map_fi.patch	HIGH	cherry-pick	b00e9baa00788cd2fd8e09c228d48e1902c93dd6	UPSTREAM: proc: allow access in init userns for
+0558-UPSTREAM-prctl_set_mm-refactor-checks-from-validate_.patch	MED	cherry-pick	6efc9ed7843ff1cdc7e7164d31ca3b2f1853a62d	UPSTREAM: prctl_set_mm: refactor checks from
+0559-UPSTREAM-prctl-Allow-local-CAP_CHECKPOINT_RESTORE-to.patch	HIGH	cherry-pick	5120b8354f332062296e920f245d231ef225fced	UPSTREAM: prctl: Allow local CAP_CHECKPOINT_RESTORE
+0560-UPSTREAM-prctl-exe-link-permission-error-changed-fro.patch	HIGH	cherry-pick	e86efe1e99ef4de55944e2f3dcebad26f7b63bbc	UPSTREAM: prctl: exe link permission error changed
+0561-UPSTREAM-tty-allow-TIOCSLCKTRMIOS-with-CAP_CHECKPOIN.patch	HIGH	cherry-pick	7d6d9822797d8305cee82f1ee680cae264f4cf67	UPSTREAM: tty: allow TIOCSLCKTRMIOS with
+0562-BACKPORT-rtmutex-Use-waiter-task-instead-of-current-.patch	LOW	cherry-pick	46787e4e665e8ddd5ab30f162ba3ad96a7ea5c78	BACKPORT: rtmutex: Use waiter::task instead of
+0563-BACKPORT-locking-rtmutex-Skip-remove_waiter-when-wai.patch	HIGH	cherry-pick	78340378432c847603c90473b1c3bae5c28bac9e	BACKPORT: locking/rtmutex: Skip remove_waiter() when
+0564-UPSTREAM-arm64-bpf-use-movn-movk-movk-sequence-to-ge.patch	HIGH	cherry-pick	195f70f3643f55661e582ff72c94619163ebe8c3	UPSTREAM: arm64/bpf: use movn/movk/movk sequence to
+0565-netfilter-nf_log-validate-MAC-header-was-set-before-.patch	HIGH	cherry-pick	af9337918232c20a0b32d23dd18064df1ab86d37	netfilter: nf_log: validate MAC header was set before
+0566-f2fs-fix-listxattr-handling-of-corrupted-xattr-entri.patch	HIGH	cherry-pick	75b7b736d4b5d11ce900f1762940d95ea0e06c1c	f2fs: fix listxattr handling of corrupted xattr
+0567-xfrm-defensively-unhash-xfrm_state-lists-in-__xfrm_s.patch	HIGH	cherry-pick	85a1722c3d9138e0138f594007215b79597cb2d3	xfrm: defensively unhash xfrm_state lists in
+0568-iio-event-Fix-event-FIFO-reset-race.patch	HIGH	cherry-pick	0c41dc57458facc93bea181421f0d117190442be	iio: event: Fix event FIFO reset race
+0569-binder-fix-UAF-in-binder_thread_release.patch	HIGH	cherry-pick	eeef72d8cae5bef56ebd63ffc42247fd02a3a6d0	binder: fix UAF in binder_thread_release()
+0570-net-af_key-initialize-alg_key_len-for-IPComp-states.patch	HIGH	cherry-pick	107593015bb7ca1ce78a62b48286d63ea4c1b419	net: af_key: initialize alg_key_len for IPComp states
+0571-ipv4-igmp-remove-multicast-group-from-hash-table-on-.patch	HIGH	cherry-pick	79a2794948a7ade636f501d879a8c8408bd29ec1	ipv4: igmp: remove multicast group from hash table on
+0572-netfilter-ebtables-terminate-table-name-before-find_.patch	HIGH	cherry-pick	a757f13004fc7172c3df4eb6eb489aa938da6038	netfilter: ebtables: terminate table name before
+0573-Bluetooth-L2CAP-validate-option-length-before-readin.patch	MED	cherry-pick	3caa29341e5cdc56d180f58ea289abb20a56a8d1	Bluetooth: L2CAP: validate option length before
+0574-cpufreq-Fix-hotplug-suspend-race-during-reboot.patch	HIGH	cherry-pick	4f590db06867ea143d22fabc3a92467c54c55481	cpufreq: Fix hotplug-suspend race during reboot
+0575-posix-cpu-timers-Fix-pid-refcount-leak-in-do_cpu_nan.patch	MED	cherry-pick	373aceefee19dd3fb037ce821979f98a5dae637b	posix-cpu-timers: Fix pid refcount leak in
+0576-usb-gadget-composite-fix-dead-empty-check-in-the-USB.patch	HIGH	cherry-pick	c36c9c633eecfcbfd26699bb79e56507c28407f2	usb: gadget: composite: fix dead empty check in the
+0577-tracing-Prevent-out-of-bounds-read-in-glob-matching.patch	HIGH	cherry-pick	58ea6820682557e9d845303c54b6d8fb86299a69	tracing: Prevent out-of-bounds read in glob matching
+0578-fuse-re-lock-request-before-returning-from-fuse_ref_.patch	HIGH	cherry-pick	5ccdbd42701f416ece323f1dd0cb782b7c339a7f	fuse: re-lock request before returning from
+0579-sysfs-clamp-show-return-value-in-sysfs_kf_read.patch	MED	cherry-pick	e7460f5619b0881e0e1ed4808b0a3176725e398e	sysfs: clamp show() return value in sysfs_kf_read()
+0580-cpufreq-conservative-Simplify-frequency-limit-handli.patch	MED	cherry-pick	9a6719694ce439d9ed193cadae1813ae93939795	cpufreq: conservative: Simplify frequency limit
+0581-firmware_loader-Fix-recursive-lock-in-device_cache_f.patch	HIGH	cherry-pick	8132414e4c8109a83742a56e5cb93e1d60cf4ddc	firmware_loader: Fix recursive lock in
+0582-sctp-validate-embedded-address-parameter-length.patch	MED	cherry-pick	1de3e25e118692990ac9c1f6f36e437bea7be593	sctp: validate embedded address parameter length
+0583-tcp-ipv6-clamp-default-adverting-MSS-to-avoid-GSO_BY.patch	HIGH	cherry-pick	55727a65b10dd547afb9d19449be82a93b8f2433	tcp: ipv6: clamp default adverting MSS to avoid
+0584-apparmor-fix-potential-UAF-in-aa_replace_profiles.patch	HIGH	cherry-pick	f228dd1c1197ce64d33526ac986b801ee69f5287	apparmor: fix potential UAF in aa_replace_profiles
+0585-xfrm-validate-selector-family-and-prefixlen-during-m.patch	HIGH	cherry-pick	7e3144b9002768f483ac0ca21925df3b12501022	xfrm: validate selector family and prefixlen during
+0586-arm64-hw_breakpoint-reject-unaligned-watchpoints-tha.patch	MED	cherry-pick	e664e9c28f309fc04e9d3af0974b6b1e0a2bbf17	arm64/hw_breakpoint: reject unaligned watchpoints
+0587-seg6-validate-SRH-length-before-reading-fixed-fields.patch	MED	cherry-pick	f5ad6bd2d165bfbd41e45c5ce92aa7975435fa62	seg6: validate SRH length before reading fixed fields
+0588-net-usb-net1080-validate-packet_len-before-pad-byte-.patch	HIGH	cherry-pick	63748ef8cc1c126d562c16003e1cdd66a9ddf8a1	net: usb: net1080: validate packet_len before
+0589-gue-validate-REMCSUM-private-option-length.patch	MED	cherry-pick	e2f21ba9d004a67f3de888fd31f3ab42c92dcc1f	gue: validate REMCSUM private option length
+0590-netfilter-nf_conntrack_irc-fix-parse_dcc-off-by-one-.patch	HIGH	cherry-pick	e62354ad65d4b24870fc2c9754ac0c6a0eefe2da	netfilter: nf_conntrack_irc: fix parse_dcc()
+0591-netfilter-xt_nat-reject-unsupported-target-families.patch	MED	cherry-pick	56572f2925f23ce7cc2118d2c45258459a3b2720	netfilter: xt_nat: reject unsupported target families
+0592-sctp-validate-STALE_COOKIE-cause-length-before-readi.patch	MED	cherry-pick	633b06ffb0c738d2df1ed985ec56e630760ee8f6	sctp: validate STALE_COOKIE cause length before
+0593-net-sit-require-CAP_NET_ADMIN-in-the-device-netns-fo.patch	HIGH	cherry-pick	7374dc576c9a544b7d5d5215468a8a2f35a187ad	net: sit: require CAP_NET_ADMIN in the device netns
+0594-ip6-vti-Use-ip6_tnl.net-in-vti6_siocdevprivate.patch	LOW	cherry-pick	60bf26fac28092ad147bad2c119a13618499c755	ip6: vti: Use ip6_tnl.net in vti6_siocdevprivate().
+0595-ip6-vti-Use-ip6_tnl.net-in-vti6_changelink.patch	LOW	cherry-pick	e1575e5243d3c94fb52021207bfed33865d47192	ip6: vti: Use ip6_tnl.net in vti6_changelink().
+0596-net-ip6_vti-require-CAP_NET_ADMIN-in-the-device-netn.patch	HIGH	cherry-pick	82bfcef9eab83a85d659edd4c5e11c2dae6d3be9	net: ip6_vti: require CAP_NET_ADMIN in the device
+0597-net-ip_vti-require-CAP_NET_ADMIN-in-the-device-netns.patch	HIGH	cherry-pick	65025bac899b3ea800def80bcd59353879f8f52e	net: ip_vti: require CAP_NET_ADMIN in the device
+0598-binder-fix-UAF-in-binder_free_transaction.patch	HIGH	cherry-pick	7559d1b93691224a63cc92231a32c3915927a70e	binder: fix UAF in binder_free_transaction()
+0599-PCI-Prevent-resource-tree-corruption-when-BAR-resize.patch	HIGH	cherry-pick	52b84574f8d6dde6242c0a77d5a664cf155a4f3b	PCI: Prevent resource tree corruption when BAR resize
+0600-ipv4-fib-free-fib_alias-with-kfree_rcu-on-insert-err.patch	HIGH	cherry-pick	9f3967a80ad636ba762986bb1ba842b3981410ce	ipv4: fib: free fib_alias with kfree_rcu() on insert
+0601-usb-gadget-uvc-clamp-SEND_RESPONSE-length-to-the-res.patch	MED	cherry-pick	35107ccc496d5bf18f0ff3915843e2f10b5a5568	usb: gadget: uvc: clamp SEND_RESPONSE length to the
+0602-sctp-validate-stream-count-in-sctp_process_strreset_.patch	MED	cherry-pick	32cc453da30421c624a2a493a08fb63705271369	sctp: validate stream count in
+0603-Bluetooth-RFCOMM-Fix-session-UAF-in-set_termios.patch	HIGH	cherry-pick	e4adee53405dc4ffc32eb24733d4923f5898d3d3	Bluetooth: RFCOMM: Fix session UAF in set_termios
+0604-exec-fix-unsigned-loop-counter-wrap-in-transfer_args.patch	HIGH	cherry-pick	89b189314e761e932fa997ae754759be087afe94	exec: fix unsigned loop counter wrap in
+0605-netfilter-nf_conntrack_sip-widen-NAT-rewrite-delta-t.patch	HIGH	cherry-pick	4db015c5af4f829c6dc3285906bb80c357b88726	netfilter: nf_conntrack_sip: widen NAT rewrite delta
+0606-netfilter-xt_hashlimit-validate-hashtable-supports-X.patch	MED	cherry-pick	3695b83de670bd6269273fcb11cc13b42a5755da	netfilter: xt_hashlimit: validate hashtable supports
+0607-rhashtable-clear-stale-iter-p-on-table-restart.patch	HIGH	cherry-pick	f138656ce932903c2020bee039c1bdbdc8d68e5f	rhashtable: clear stale iter->p on table restart
+0608-pinctrl-devicetree-don-t-free-uninitialized-dev_name.patch	HIGH	cherry-pick	9b2a7b12517d15d9d3df6347b6d5912a6994c583	pinctrl: devicetree: don't free uninitialized
+0609-sctp-validate-Adaptation-Indication-parameter-length.patch	MED	cherry-pick	f75508ffc2784beb7d3f861044155a949e2e7edb	sctp: validate Adaptation Indication parameter length
+0610-audit-fix-potential-integer-overflow-in-audit_log_n_.patch	HIGH	cherry-pick	05a985ec0ca485f379a3a63c9ce5a3cc2033a205	audit: fix potential integer overflow in
+0611-audit-fix-potential-use-after-free-in-audit_del_rule.patch	HIGH	cherry-pick	40e54afc28ae9b8ba16e0d684db43c4a2cf8da8e	audit: fix potential use-after-free in
+0612-ALSA-usb-audio-fix-OOB-write-in-snd_usbmidi_akai_out.patch	HIGH	cherry-pick	3f5b9e23fb67f35b0bd60d1837bfc6c585dbc054	ALSA: usb-audio: fix OOB write in
+0613-ALSA-usb-audio-Fix-DMA-buffer-out-of-bounds-write-wh.patch	HIGH	cherry-pick	6ec4d1f3e9dadff9ae0273f3c3e814f3fb2c6227	ALSA: usb-audio: Fix DMA buffer out-of-bounds write
+0614-ALSA-usb-audio-Clamp-frame-size-in-implicit-feedback.patch	MED	cherry-pick	7b3f12b6d360c1565c03b9e2af7d78c426e1fd54	ALSA: usb-audio: Clamp frame size in
+0615-tracing-Check-return-value-of-__register_event-in-tr.patch	HIGH	cherry-pick	3f19f95d28ab0e72ac23749694ec01975d6f6980	tracing: Check return value of __register_event() in
+0616-sctp-reject-stale-cookies-with-mismatched-verificati.patch	MED	cherry-pick	b8a5af1c94b4865458cdf60e1612020361891cfa	sctp: reject stale cookies with mismatched
+0617-Bluetooth-SCO-Fix-use-after-free-in-sco_recv_frame-d.patch	HIGH	cherry-pick	312f1907e0c837ebc837c5eae8e2d21f352a8c93	Bluetooth: SCO: Fix use-after-free in
+0618-bonding-alb-re-check-primary_is_promisc-under-RTNL-i.patch	HIGH	cherry-pick	5677ee6c14da7218a46f044e1cd7f99be7c2566f	bonding: alb: re-check primary_is_promisc under RTNL
+0619-udp-fix-potential-use-after-free-in-tunnel-segmentat.patch	HIGH	cherry-pick	3ef6f9d1b96998ab78b83a9504944b9c666bc7b9	udp: fix potential use-after-free in tunnel
+0620-sctp-clear-control-chunk-transport-if-it-is-being-re.patch	HIGH	cherry-pick	f5043c643f8cf5838dc87fc601905e2203eda31e	sctp: clear control chunk transport if it is being
+0621-Input-evdev-sanitize-event-type-index-when-fetching-.patch	MED	cherry-pick	bb8e773659cc9c0597e8387623317ffd68cbb145	Input: evdev - sanitize event type index when
+0622-ALSA-usb-audio-fix-OOB-write-on-Type-II-inbound-URBs.patch	HIGH	cherry-pick	440a1fd6a508b41e7b427f548ba70216ca9d6f81	ALSA: usb-audio: fix OOB write on Type II inbound
+0623-net-remove-CAP_SYS_RAWIO-zero-padding-in-dev_validat.patch	HIGH	cherry-pick	ff9b53702095e98538a66c1baad25dce4a59b47b	net: remove CAP_SYS_RAWIO zero-padding in
+0624-Bluetooth-L2CAP-Fix-UAF-in-channel-timeout-by-holdin.patch	HIGH	cherry-pick	52c5797cac744a58656991f2936b9cb413d674b8	Bluetooth: L2CAP: Fix UAF in channel timeout by
+0625-ipv6-prevent-in6_dev_get-from-resurrecting-inet6_dev.patch	HIGH	cherry-pick	d289479f070abe7a0b9025d57617238516a9e73c	ipv6: prevent in6_dev_get() from resurrecting
+0626-ipv6-fix-Route-Information-option-length-validation.patch	MED	cherry-pick	4e784ab2d8b64af5bf765268d2fe4386409ab28e	ipv6: fix Route Information option length validation
+0627-sctp-keep-chunk-transport-in-step-with-the-list-it-i.patch	HIGH	cherry-pick	98c461e6d7bf710c867ff369ae594ea2f27581f1	sctp: keep chunk->transport in step with the list it
+0628-sctp-fix-use-after-free-of-cached-ASCONF-chunk.patch	HIGH	cherry-pick	00cfeef04a7971c142005eaff4759dc1243e2bf5	sctp: fix use-after-free of cached ASCONF chunk
+0629-sctp-clear-new_transport-when-removing-a-peer.patch	HIGH	cherry-pick	e83c3e83823cc8388fef23eedbab74627ba7ae28	sctp: clear new_transport when removing a peer
+0630-selinux-reject-a-class-permission-count-below-its-in.patch	HIGH	cherry-pick	48cc1c484b19a03ef2f66e40679f48092aa55638	selinux: reject a class permission count below its
+0631-rxrpc-Fix-recv-recv-race-of-completed-call.patch	HIGH	cherry-pick	7c2d29f7be475b6fb398d3dc84ddbc0b2fa23bd9	rxrpc: Fix recv-recv race of completed call
+0632-net-ip6_tunnel-require-CAP_NET_ADMIN-in-the-device-n.patch	HIGH	cherry-pick	58ecb5a6689ccd47507f85e5b68f4e7f0af994e2	net: ip6_tunnel: require CAP_NET_ADMIN in the device
+0633-drm-dp-mst-fix-OOB-reads-on-2-byte-fields-in-sideban.patch	HIGH	cherry-pick	2f7388db4cff97d9ec7ea6f5a0809e35081ffbf9	drm/dp/mst: fix OOB reads on 2-byte fields in
+0634-drm-dp-mst-fix-OOB-reads-in-remote-DPCD-I2C-sideband.patch	HIGH	cherry-pick	b490d1b2e696f1b8453fb598d660faf92a2bcd29	drm/dp/mst: fix OOB reads in remote DPCD/I2C sideband
+0635-sctp-avoid-auth_enable-sysctl-UAF-during-netns-teard.patch	HIGH	cherry-pick	0a8f1ca3611eb8658d0c6522010b1c620f189ca9	sctp: avoid auth_enable sysctl UAF during netns
+0636-super-fix-emergency-thaw-deadlock-on-frozen-block-de.patch	HIGH	cherry-pick	d3d59137b744a27eb3042652fac8608d4872dcdb	super: fix emergency thaw deadlock on frozen block
+0637-net-ip_gre-require-CAP_NET_ADMIN-in-the-device-netns.patch	HIGH	cherry-pick	923ac02c114b303146e091c7fadc290400280818	net: ip_gre: require CAP_NET_ADMIN in the device
+0638-i2c-core-fix-adapter-registration-race.patch	HIGH	cherry-pick	fe93d177a53d3d452d30127679e1c276129e25a4	i2c: core: fix adapter registration race
+0639-sctp-prevent-peer-transport-count-overflow.patch	HIGH	cherry-pick	1c5b2e8c6927f3f13d470eb5d2fec6d41e08bd75	sctp: prevent peer transport count overflow
+0640-drm-dp-mst-fix-buffer-overflows-in-sideband-chunk-ac.patch	HIGH	cherry-pick	2e0c50b38d46b8e8314eccb54adb92c12e646d3c	drm/dp/mst: fix buffer overflows in sideband chunk
+0641-Bluetooth-fix-UAF-in-bt_accept_dequeue.patch	HIGH	cherry-pick	11e073b5bde3ffc5be4c383105bab1be4f15f671	Bluetooth: fix UAF in bt_accept_dequeue()
+0642-crypto-ecc-Fix-carry-overflow-in-vli-multiplication.patch	HIGH	cherry-pick	5dbf940cd4c5d402fec677e055edb58d01ca8d5a	crypto: ecc - Fix carry overflow in vli
+0643-f2fs-validate-orphan-inode-entry-count.patch	MED	cherry-pick	7f73ec5d8f025e3755fbdb840c20baded1ad4a19	f2fs: validate orphan inode entry count
+0644-drm-edid-fix-OOB-read-in-drm_parse_tiled_block.patch	HIGH	cherry-pick	bca4d4049eaf51a7c28ab03396a7be60cd8a6fc3	drm/edid: fix OOB read in drm_parse_tiled_block()
+0645-net-cnss2-Add-second-element-to-avoid-OOB-issue.patch	HIGH	cherry-pick	d76e0eae0dc5180076127bdeeb8ae9260b0e38b9	net: cnss2: Add second element to avoid OOB issue
+0646-BACKPORT-HID-core-Fix-OOB-read-in-hid_get_report-for.patch	HIGH	cherry-pick	accf877865b2cedec3620e9d39e728882ae8f24b	BACKPORT: HID: core: Fix OOB read in hid_get_report
+0647-ipv4-reject-undersized-MTUs-in-ip_do_fragment.patch	MED	cherry-pick	81c5403f1c6443956247eb16b0ff774c7408e458	ipv4: reject undersized MTUs in ip_do_fragment()
+0648-HID-magicmouse-Prevent-out-of-bounds-OOB-read-during.patch	HIGH	cherry-pick	6661a3c968abeb018499de95a562d7b7e328548e	HID: magicmouse: Prevent out-of-bounds (OOB) read
+0649-HID-core-fix-OOB-read-of-field-usage-in-hid_set_fiel.patch	HIGH	cherry-pick	c2280bef9cfc4e86424af27fc823b61560181416	HID: core: fix OOB read of field->usage in
+0650-xfrm-fix-sk_dst_cache-double-free-in-xfrm_user_polic.patch	HIGH	cherry-pick	136a76b0ebdb8b3961457455727e95f1e4baf053	xfrm: fix sk_dst_cache double-free in
+0651-HID-core-fix-number-pointer-type-confusion-on-long-i.patch	HIGH	cherry-pick	2ec4544512e3deabc4ad475a1089b8e147836dcd	HID: core: fix number/pointer type confusion on long
+0652-inet-frags-strip-GSO-state-from-fragments-before-rea.patch	HIGH	cherry-pick	d3eff6afa45727418f4b8890127167cb01ba6f7b	inet: frags: strip GSO state from fragments before
+0653-bpf-Remove-tst_run-from-lwt_seg6local_prog_ops.patch	HIGH	cherry-pick	515cbc3192646013eb6dcaa34aaefb2ede3f58df	bpf: Remove tst_run from lwt_seg6local_prog_ops.
+0654-bpf-Fix-use-after-free-in-offloaded-map-prog-info-fi.patch	HIGH	cherry-pick	6bf71f95fd2fce978b5cdb7c9ad76fc4e275adae	bpf: Fix use-after-free in offloaded map/prog info
+0655-ipv4-igmp-Fix-potential-UAF-in-igmp_gq_start_timer.patch	HIGH	cherry-pick	15ad624c3f85e0a785bce3ba8ffd2fd9d10d9899	ipv4: igmp: Fix potential UAF in
+0656-xfrm-ah6-validate-routing-header-segments_left.patch	MED	cherry-pick	32c1f6dde8d619db40fcb6ab24f41a5f255622fe	xfrm: ah6: validate routing header segments_left
+0657-ALSA-usb-audio-fix-OOB-write-in-snd_usbmidi_novation.patch	HIGH	cherry-pick	7f7ed339a6a1e1cdcc58fcf49b0ff6e1f426f57e	ALSA: usb-audio: fix OOB write in
+0658-usb-usbfs-fix-use-after-free-of-usb_device-in-usbdev.patch	HIGH	cherry-pick	010009a126bddde74de4c10dfea70badb67e9b41	usb: usbfs: fix use-after-free of usb_device in
+0659-usb-gadget-f_fs-Prevent-deadlock-during-ep0-read-loo.patch	HIGH	cherry-pick	66a0f315975efdcf02d4902aa9ac29b8737ef867	usb: gadget: f_fs: Prevent deadlock during ep0 read
+0660-of-fix-out-of-bounds-read-in-of_alias_scan-stem-pars.patch	HIGH	cherry-pick	4ca2be1efb3de640d21cd45955b0d6a943b196cb	of: fix out-of-bounds read in of_alias_scan() stem
+0661-ecryptfs-reject-oversized-encrypted_key_size-in-pars.patch	HIGH	cherry-pick	f96509820d30d35aa70b60085f324d6c8a10dd74	ecryptfs: reject oversized encrypted_key_size in
+0662-ecryptfs-reject-too-small-tag-70-packets.patch	MED	cherry-pick	c196f2604fdc51f16023577c0126d9989aaf2fea	ecryptfs: reject too-small tag 70 packets
+0663-sctp-stop-processing-a-packet-once-its-association-i.patch	HIGH	cherry-pick	09c1adc2b864891674f6686bcf52af66560172a2	sctp: stop processing a packet once its association
+0664-sctp-fix-NULL-deref-on-untransmitted-RECONF-completi.patch	HIGH	cherry-pick	b91e237aa7bc8de0c9cc4d246fe5eed18ca97d6a	sctp: fix NULL deref on untransmitted RECONF
+0665-PCI-proc-Use-file_ns_capable-when-checking-config-sp.patch	HIGH	cherry-pick	2ade2f6fdb2bcc8b9a0daff1f1e43e4985ebfae6	PCI/proc: Use file_ns_capable() when checking config
+0666-ALSA-usb-audio-fix-OOB-write-in-snd_usbmidi_us122l_o.patch	HIGH	cherry-pick	f6c3ab08edf3dcee7e029b48da6c6b39d5c82f60	ALSA: usb-audio: fix OOB write in
+0667-dm-fix-resume-vs-remove-race.patch	HIGH	cherry-pick	1d648ac0c8b0d9dc9ab4317a9ac0a6bc8f19c63e	dm: fix resume-vs-remove race
+0668-f2fs-reject-overlapping-move-range-after-len-expansi.patch	MED	cherry-pick	5c369fa5d81536eef85ca60cfbc6d6a6911c2ccb	f2fs: reject overlapping move range after len
+0669-Input-aiptek-validate-raw-macro-indices-before-updat.patch	MED	cherry-pick	53432047edcc099b71783427f5f30280a381a198	Input: aiptek - validate raw macro indices before
+0670-HID-core-quiesce-input-in-hid_hw_stop-to-prevent-use.patch	HIGH	cherry-pick	f8d317ca1f5d6f938bb08e8801ce7b77afd372f0	HID: core: quiesce input in hid_hw_stop() to prevent
+0671-PM-sleep-Fix-off-by-one-in-wakelocks-number-limit-ch.patch	MED	cherry-pick	e211f90f1172b8e534cc956e8e2a04acaa51cbc6	PM: sleep: Fix off-by-one in wakelocks number limit
+0672-usb-gadget-configfs-fix-out-of-bounds-read-of-qw_sig.patch	HIGH	cherry-pick	16e8bc341568ca8591b836ad7957fe4769035c23	usb: gadget: configfs: fix out-of-bounds read of
+0673-ext4-skip-extra-isize-expansion-during-mount-to-prev.patch	HIGH	cherry-pick	6357daafc6dddf4434b3eceba5f2a1aa5f7b82f6	ext4: skip extra isize expansion during mount to
+0674-net-bridge-Reject-descending-VLAN-tunnel-ranges.patch	MED	cherry-pick	d27f0d51836cba13a88abe7c5cc5d8317242ac81	net: bridge: Reject descending VLAN tunnel ranges
+0675-apparmor-Replace-sprintf-strcpy-with-scnprintf-strsc.patch	LOW	cherry-pick	4819b2044689366c6f6f4ee817b6b99afbc3cdde	apparmor: Replace sprintf/strcpy with
+0676-apparmor-policy_int-make-sure-list-heads-are-initial.patch	HIGH	cherry-pick	f9f48781d9915c2b3c547cb00e118626e00e8640	apparmor: policy_int make sure list heads are
+0677-netfilter-xt_HL-add-pr_fmt-and-checkentry-validation.patch	MED	cherry-pick	0f1b54a8c567386b055064a51921bb42cbb2a347	netfilter: xt_HL: add pr_fmt and checkentry
+0678-usb-core-hcd-fix-possible-deadlock-in-rh-control-tra.patch	HIGH	cherry-pick	ad30fb8cd675c72ead10493f9216824be5abb7f4	usb: core: hcd: fix possible deadlock in rh control
+0679-Bluetooth-L2CAP-validate-connectionless-PSM-length.patch	MED	cherry-pick	c45962fdb6b33bbf948c8d53086a342a37ed261d	Bluetooth: L2CAP: validate connectionless PSM length
+0680-f2fs-validate-inline-dentry-name-lengths-before-conv.patch	MED	cherry-pick	e433315249317684cda3a179134e5ae5ec698a39	f2fs: validate inline dentry name lengths before
+0681-sctp-fix-a-TOCTOU-race-in-SCTP_CMD_TIMER_START.patch	HIGH	cherry-pick	460fd29a45e37946ec3554ab466ca185f9e061c7	sctp: fix a TOCTOU race in SCTP_CMD_TIMER_START
+0682-OPP-of-Fix-potential-multiplication-overflow-when-ca.patch	HIGH	cherry-pick	0ff9e31778ebb745244da5d0e1fe28036ea7437f	OPP: of: Fix potential multiplication overflow when
+0683-af_packet-Don-t-cast-tpacket_hdr.tp_len-to-int-in-tp.patch	HIGH	cherry-pick	6e9f7fb56a65b71ac3bd0a70bf2385428636cabc	af_packet: Don't cast tpacket_hdr.tp_len to int in
+0684-net-cap-tx_queue_len-at-S16_MAX-to-prevent-oversized.patch	HIGH	cherry-pick	623807f7ef65924e68675b6dc91f26b11df86b82	net: cap tx_queue_len at S16_MAX to prevent oversized
+0685-netfilter-nfnetlink_log-cope-with-concurrent-instanc.patch	HIGH	cherry-pick	620b501be4dc2b8526bdbd1723233d87339d541c	netfilter: nfnetlink_log: cope with concurrent
+0686-ipv6-fix-fib6-walker-UAF-on-seq-stop.patch	HIGH	cherry-pick	9d0ca608d80548843f94d5e389b5a77278d33e9c	ipv6: fix fib6 walker UAF on seq stop
+0687-wifi-cfg80211-check-IP-header-size-in-cfg80211_class.patch	HIGH	cherry-pick	edf8f0f3ecc50ecb1191f6b8dc20dff171a420f0	wifi: cfg80211: check IP header size in
+0688-wifi-cfg80211-only-group-hidden-BSSes-with-beacon-en.patch	HIGH	cherry-pick	dd020dbeef22e3cb2765459a4c145d354da5887e	wifi: cfg80211: only group hidden BSSes with beacon
+0689-ALSA-pcm-set-timer-private_data-before-registering-t.patch	HIGH	cherry-pick	807a7a7675b754d80a89d2fab84a5e608b39f88e	ALSA: pcm: set timer->private_data before registering
+0690-Bluetooth-SMP-reject-Security-Request-over-BR-EDR.patch	MED	cherry-pick	6588df86681b9d0151f7bafb104b0a1e90fab97a	Bluetooth: SMP: reject Security Request over BR/EDR
+0691-net-gue-reject-invalid-REMCSUM-offsets.patch	MED	cherry-pick	977643771706301e23910f5e33838e96fdc07c59	net: gue: reject invalid REMCSUM offsets
+0692-net-skbuff-fix-pull-bound-underflow-in-skb_checksum_.patch	HIGH	cherry-pick	2a83d2a50e29a1586c1acb2b040f119b5c6d7ada	net: skbuff: fix pull-bound underflow in
+0693-net-xps-reject-an-out-of-range-traffic-class.patch	HIGH	cherry-pick	59c3b3325d4e73720b12a59df7c53e928460b034	net: xps: reject an out of range traffic class
+0694-sctp-discard-the-rest-of-the-packet-on-a-stale-cooki.patch	HIGH	cherry-pick	33672c71e209fa6b74a249271f54033286c16fce	sctp: discard the rest of the packet on a
+0695-netfilter-ip6t_rpfilter-reject-routes-without-inet6_.patch	HIGH	cherry-pick	f1b66143f52df8b8053624b905dd8f72080591db	netfilter: ip6t_rpfilter: reject routes without
+0696-Bluetooth-hci_sock-validate-event-length-before-filt.patch	MED	cherry-pick	083fa56c99ea6bda939f57271dedf450fc107baf	Bluetooth: hci_sock: validate event length before
+0697-Bluetooth-hci_sock-reject-out-of-range-OCF-values.patch	MED	cherry-pick	e11ec301eb4405ab11fd7cd94cc3b65696737d4c	Bluetooth: hci_sock: reject out-of-range OCF values
+0698-Bluetooth-L2CAP-validate-frame-length-before-control.patch	MED	cherry-pick	1dadd9595add916ca20bda82f45ff2c6f7009d07	Bluetooth: L2CAP: validate frame length before
+0699-net-sched-reject-overly-deep-qdisc-hierarchies.patch	MED	cherry-pick	7f91496c776897ef811a111895e1a7cc6441efda	net/sched: reject overly deep qdisc hierarchies
+0700-ipv6-mcast-Fix-use-after-free-when-processing-MLD-qu.patch	HIGH	cherry-pick	ec1eb3317c4ea8e4dc1435c5b6048c3ba49c46da	ipv6: mcast: Fix use-after-free when processing MLD
+0701-sctp-Fix-undefined-behavior-in-left-shift-operation.patch	LOW	cherry-pick	72bf1c15ecf528184b5e1b9b6f277d6aa0769707	sctp: Fix undefined behavior in left shift operation
+0702-sctp-stream-fully-roll-back-denied-add-stream-state.patch	LOW	cherry-pick	fc452934240cf9bd44b6f5529f6db1ded3e40ffe	sctp: stream: fully roll back denied add-stream state
+0703-sctp-fix-auth_hmacs-array-size-in-struct-sctp_cookie.patch	LOW	cherry-pick	fa1cf4d21772823c5ae64305b3b9787daf75b321	sctp: fix auth_hmacs array size in struct sctp_cookie
+0704-sctp-distinguish-sequence-zero-from-wildcard-in-reco.patch	LOW	cherry-pick	dd46cd86ea4c1829cc8907a9c7433348ccbeadc9	sctp: distinguish sequence zero from wildcard in
+0705-sctp-fix-stream-outcnt-underflow-on-duplicate-RECONF.patch	HIGH	cherry-pick	e16dca709ab707a81751b91371fed88beae2ecfd	sctp: fix stream->outcnt underflow on duplicate
+0706-fsnotify-Fix-stale-object-mask-after-concurrent-mark.patch	HIGH	cherry-pick	6d81022eb57c61f586abe7eb79f77480caa455ca	fsnotify: Fix stale object mask after concurrent mark
+0707-tcp-fix-potential-race-in-tcp_v6_syn_recv_sock.patch	HIGH	cherry-pick	64d30a49474882f34015b8a8acbb3f38f0e83bd4	tcp: fix potential race in tcp_v6_syn_recv_sock()
+0708-selinux-reject-an-unclaimed-class-value-in-security_.patch	MED	cherry-pick	a02af104ceeda9a3af12d937d5c49d33f8a90d6d	selinux: reject an unclaimed class value in
+0709-xfrm6-fix-out-of-bounds-write-in-xfrm6_input_addr-wh.patch	HIGH	cherry-pick	3c0b66b19b600a0f054f412df44e1b662e7e84d6	xfrm6: fix out-of-bounds write in xfrm6_input_addr()
+0710-cpufreq-zero-initialize-policy-cpumask-before-sysfs-.patch	MED	cherry-pick	01c2e34d133fccacb0e0def8fa9972795c1f88e0	cpufreq: zero-initialize policy cpumask before sysfs
+0711-i2c-smbus-reject-oversized-block-transfers-in-the-co.patch	HIGH	cherry-pick	c6632ce1b3721b5d65d89592fc8f82009c7186fc	i2c: smbus: reject oversized block transfers in the
+0712-bpf-Fix-out-of-bounds-read-of-rtt_min-in-sock_ops.patch	HIGH	cherry-pick	c73877f0920642acef4526157b4e2d25192e1265	bpf: Fix out-of-bounds read of rtt_min in sock_ops
+0713-af_packet-fix-integer-overflow-in-prb_calc_retire_bl.patch	HIGH	cherry-pick	67ef87ff85a57f421550e2a1060d1a9f0c4752d9	af_packet: fix integer overflow in
+0714-net-sched-reject-IDR-error-pointers-when-deleting-ac.patch	HIGH	cherry-pick	7aa8e4a5c272a61c1ad01ac241637599b977ae2a	net/sched: reject IDR error pointers when deleting
+0715-net-lock-the-socket-in-sock_gettstamp.patch	HIGH	cherry-pick	5b379ba44e2ef1b584e479b61044155dc6e2f7f1	net: lock the socket in sock_gettstamp()
+0716-ipv6-do-not-let-ipv6_find_hdr-return-an-offset-past-.patch	HIGH	cherry-pick	e763e5b0e703455754f8fdbaaabab5a57680b15b	ipv6: do not let ipv6_find_hdr() return an offset
+0717-ipv4-validate-checksum_start-before-completing-check.patch	MED	cherry-pick	95654e212f53c138442292ef86d7eaa985c9ca56	ipv4: validate checksum_start before completing
+0718-tty-clear-cdev-pointer-after-cdev_add-failure.patch	HIGH	cherry-pick	1445ac7b73e74553ff41a1dfe921e306f680b49b	tty: clear cdev pointer after cdev_add() failure
+0719-ipv4-free-inet_opt-and-ireq_opt-after-an-RCU-grace-p.patch	HIGH	cherry-pick	69c4a5f195a78ae8347e92b3d9bbe539f116f405	ipv4: free inet_opt and ireq_opt after an RCU grace
+0720-sched-tune-Increase-the-cgroup-limit-to-8.patch	MED	cherry-pick	09e2ef5ec8897c478538d9e6fbcd6ccd3ddb00e1	sched/tune: Increase the cgroup limit to 8
+0721-msm-eva-Adding-kref-count-for-cvp_get_inst_from_id.patch	MED	cherry-pick	6285604e83c1ba73331be92cb2b305b1f63499fb	msm: eva: Adding kref count for cvp_get_inst_from_id
+0722-msm-adsprpc-use-after-free-UAF-in-global-maps.patch	HIGH	cherry-pick	4672ec17113201c085e90f3c7c7b72e6f5763f28	msm: adsprpc: use-after-free (UAF) in global maps
+0723-ext4-fix-kernel-infoleak-via-ext4_extent_header.patch	HIGH	cherry-pick	68292aa7923d9046d4512ca3abfe1ca241f2a0ad	ext4: fix kernel infoleak via ext4_extent_header
+0724-UPSTREAM-af_unix-Fix-null-ptr-deref-in-unix_stream_s.patch	HIGH	cherry-pick	4e77528da7041a9d408d716e2d56fafcefdd63a1	UPSTREAM: af_unix: Fix null-ptr-deref in
+0725-FROMLIST-binder-fix-UAF-of-alloc-vma-in-race-with-mu.patch	HIGH	cherry-pick	e3fc07b32457c7fe1d432477be6535363d63e185	FROMLIST: binder: fix UAF of alloc->vma in race with
+0726-msm-adsprpc-Do-not-search-the-global-map-in-the-proc.patch	HIGH	cherry-pick	c843669fcb2766fd1340820f5a4469f82d5643d0	msm: adsprpc: Do not search the global map in the
+0727-ipv6-mcast-Fix-potential-UAF-in-MLD-delayed-work.patch	HIGH	cherry-pick	2aa39f0260d82090c652af498f7cad551e7713b7	ipv6: mcast: Fix potential UAF in MLD delayed work
+0728-f2fs-fix-to-avoid-panic-in-f2fs_evict_inode.patch	PREREQ	cherry-pick	ca3d6325247286a9b8a9d2b0a4e9d8b5b4f8a0c2	f2fs: fix to avoid panic in f2fs_evict_inode
+0729-f2fs-fix-to-do-sanity-check-on-ino-and-xnid.patch	PREREQ	cherry-pick	-	f2fs: fix to do sanity check on ino and xnid
+0730-f2fs-invalidate-dentry-cache-on-failed-whiteout-crea.patch	HIGH	cherry-pick	0c03ded7d18009534bf087de267551f3c4563a55	f2fs: invalidate dentry cache on failed whiteout
+0731-UPSTREAM-f2fs-fix-out-of-bounds-access-in-sysfs-attr.patch	HIGH	cherry-pick	3fcb7aa3e71b25a6bc096ab6d6609ee716f59403	UPSTREAM: f2fs: fix out-of-bounds access in sysfs
+0732-ext4-fix-corruption-during-on-line-resize.patch	HIGH	cherry-pick	75cc31c2e7193b69f5d25650bda5bb42ed92f8a1	ext4: fix corruption during on-line resize
+0733-ext4-do-not-trim-the-group-with-corrupted-block-bitm.patch	HIGH	cherry-pick	cac7c9fcd15e92184c8e621b1f33d97d99505366	ext4: do not trim the group with corrupted block
+0734-ext4-fix-slab-use-after-free-in-ext4_split_extent_at.patch	HIGH	cherry-pick	393a46f60ea4f249dc9d496d4eb2d542f5e11ade	ext4: fix slab-use-after-free in
+0735-ext4-avoid-OOB-when-system.data-xattr-changes-undern.patch	HIGH	cherry-pick	5b076d37e8d99918e9294bd6b35a8bbb436819b0	ext4: avoid OOB when system.data xattr changes
+0736-ext4-guard-against-EA-inode-refcount-underflow-in-xa.patch	HIGH	cherry-pick	af15e52c67a0dfdd85b4639446c69117c5f15e30	ext4: guard against EA inode refcount underflow in
+0737-ext4-fix-out-of-bound-read-in-ext4_xattr_inode_dec_r.patch	HIGH	cherry-pick	064163b402eb283a88715c6ae33707e5c2dec7d9	ext4: fix out-of-bound read in
+0738-ANDROID-Incremental-fs-Fix-mlock-to-fail-gracefully-.patch	HIGH	cherry-pick	164e8126e43d6e18f498e1d50c0f6485167d0e9d	ANDROID: Incremental fs: Fix mlock to fail gracefully
+0739-UPSTREAM-fuse-Add-bad-inode-check-in-fuse_destroy_in.patch	HIGH	cherry-pick	34d1bab310c2293d01c1e17047ec87b37165f6e9	UPSTREAM: fuse: Add bad inode check in
+0740-UPSTREAM-fuse-don-t-overflow-LLONG_MAX-with-end-offs.patch	HIGH	cherry-pick	4b5b86a18d460f08921aa05c07fd62242db098b1	UPSTREAM: fuse: don't overflow LLONG_MAX with end
+0741-UPSTREAM-fuse-fix-write-deadlock.patch	HIGH	cherry-pick	14fb241c5e789d8df80076e8e4e7fe576e57bb41	UPSTREAM: fuse: fix write deadlock
+0742-UPSTREAM-fuse-lock-inode-unconditionally-in-fuse_fal.patch	HIGH	cherry-pick	964de79bdee537b8130673142e7127dc50af7d83	UPSTREAM: fuse: lock inode unconditionally in
+0743-UPSTREAM-fuse-fix-deadlock-between-atomic-O_TRUNC-an.patch	HIGH	cherry-pick	8207a47d416c0609991beb8e91352d284aaf51da	UPSTREAM: fuse: fix deadlock between atomic O_TRUNC
+0744-tcp-dccp-Don-t-use-timer_pending-in-reqsk_queue_unli.patch	HIGH	cherry-pick	f9544eee41e7fea77029be3a801840d28ffb021f	tcp/dccp: Don't use timer_pending() in
+0745-tcp-Clear-tcp_sk-sk-fastopen_rsk-in-tcp_disconnect.patch	HIGH	cherry-pick	ae564ed7b18c801626b6fe115ff77c00847451e6	tcp: Clear tcp_sk(sk)->fastopen_rsk in
+0746-inet-Avoid-ehash-lookup-race-in-inet_ehash_insert.patch	HIGH	cherry-pick	731ecf5eb6579a39f43e9b576d1dfffeb0162a06	inet: Avoid ehash lookup race in inet_ehash_insert()
+0747-ipv4-Fix-uninit-value-access-in-__ip_make_skb.patch	HIGH	cherry-pick	85746a977729c1604788f2845816e3e5cb88b52a	ipv4: Fix uninit-value access in __ip_make_skb()
+0748-tcp-fix-corruption-of-urgent-data-on-multi-segment-r.patch	HIGH	cherry-pick	2905eabe284f5975a8492ea7c2ecaec8d96f072c	tcp: fix corruption of urgent data on multi-segment
+0749-icmp-fix-icmp_ndo_send-address-translation-for-reply.patch	HIGH	cherry-pick	75b97c530d8f78ed95b831e688bb4ff01ad7b440	icmp: fix icmp_ndo_send address translation for reply
+0750-UPSTREAM-tcp-Fix-data-races-around-sysctl_tcp_syncoo.patch	HIGH	cherry-pick	56e653e45349b2d7a82acd752eda56bd9993ef01	UPSTREAM: tcp: Fix data-races around
+0751-net-fix-data-races-around-sk-sk_forward_alloc.patch	HIGH	cherry-pick	4e29916bc0219d375a780b316b26b2935e73c1d8	net: fix data-races around sk->sk_forward_alloc
+0752-Bluetooth-MGMT-validate-advertising-TLV-before-type-.patch	HIGH	cherry-pick	245b584bb8f1fec315066d3edd484147387e30ea	Bluetooth: MGMT: validate advertising TLV before type
+0753-net-packet-fix-a-race-in-packet_set_ring-and-packet_.patch	HIGH	cherry-pick	0aa1a52a5c82e556e9d6c73845afce236fd90f9b	net/packet: fix a race in packet_set_ring() and
+0754-net-bridge-xmit-make-sure-we-have-at-least-eth-heade.patch	HIGH	cherry-pick	3e01fc3c66e65d9afe98f1489047a1b2dd8741ca	net: bridge: xmit: make sure we have at least eth
+0755-UPSTREAM-bpf-Don-t-redirect-packets-with-invalid-pkt.patch	HIGH	cherry-pick	56a3bc72dc40e8379e4bcadc55dfb16291871a30	UPSTREAM: bpf: Don't redirect packets with invalid
+0756-kprobes-Fix-possible-use-after-free-issue-on-kprobe-.patch	HIGH	cherry-pick	b5808d40093403334d939e2c3c417144d12a6f33	kprobes: Fix possible use-after-free issue on kprobe
+0757-cgroup-Protect-css-cgroup-write-under-css_set_lock.patch	HIGH	cherry-pick	6760357063f593a17613e015aed2051cfd4197c6	cgroup: Protect css->cgroup write under css_set_lock
+0758-futex-Prevent-robust-futex-exit-race-some-more.patch	HIGH	cherry-pick	2daf3561792a84f495f4999037731b3eb4a04ad0	futex: Prevent robust futex exit race some more
+0759-fs-proc-fix-uaf-in-proc_readdir_de.patch	HIGH	cherry-pick	663b88ff417c171e8b5c6b3e303fb9d467ad2b57	fs/proc: fix uaf in proc_readdir_de()
+0760-writeback-fix-race-between-cgroup_writeback_umount-a.patch	HIGH	cherry-pick	4ec0869471bb46244ff482250849934fae365ce4	writeback: fix race between cgroup_writeback_umount()
+0761-cpufreq-schedutil-Fix-rate-limit-overflow.patch	HIGH	cherry-pick	7a9c800ab2f4859a87e290c9d86dd3da3ca6a473	cpufreq: schedutil: Fix rate limit overflow
+0762-ppp-reject-claimed-as-LCP-but-actually-malformed-pac.patch	HIGH	cherry-pick	97d1efd8be26615ff680cdde86937d5943138f37	ppp: reject claimed-as-LCP but actually malformed
+0763-CDC-NCM-avoid-overflow-in-sanity-checking.patch	HIGH	cherry-pick	a612395c7631918e0e10ea48b9ce5ab4340f26a6	CDC-NCM: avoid overflow in sanity checking
+0764-usb-gadget-f_ncm-validate-datagram-bounds-in-ncm_unw.patch	HIGH	cherry-pick	19f699b0ccd00f89933b43a4e5bb5f168a17d24e	usb: gadget: f_ncm: validate datagram bounds in
+0765-net-qualcomm-rmnet-restore-skb-dev-on-deaggregated-f.patch	HIGH	cherry-pick	5cfe6e42c72b62d48577debf3616357c9743c0e7	net: qualcomm: rmnet: restore skb->dev on
+0766-net-qrtr-fix-32-bit-integer-overflow-in-qrtr_endpoin.patch	HIGH	cherry-pick	d7b2fec89dfdf8925ef78e1e28fae48afa3cfec3	net: qrtr: fix 32-bit integer overflow in
+0767-Input-evdev-fix-information-leak-in-evdev_pass_value.patch	HIGH	cherry-pick	28b0b4dea9ec11bf94c53a7d75b845946676a29d	Input: evdev - fix information leak in
+0768-adsprpc-Handle-UAF-scenario-in-put_args.patch	HIGH	cherry-pick	724c13e03701a7f3acce871132723bf4ad903e41	adsprpc: Handle UAF scenario in put_args
+0769-firmware_loader-do-not-queue-completed-sysfs-fallbac.patch	HIGH	cherry-pick	0a2183de6f944a085fbb6851bb43a0c977ac6bc7	firmware_loader: do not queue completed sysfs
+0770-irqchip-gic-v3-its-Prevent-double-free-on-error.patch	HIGH	cherry-pick	f5417ff561b8ac9a7e53c747b8627a7ab58378ae	irqchip/gic-v3-its: Prevent double free on error
+0771-remoteproc-Prevent-crash-handling-to-race-with-rproc.patch	HIGH	cherry-pick	310899041131c9189fa31c47f888529e6cc7fd59	remoteproc: Prevent crash handling to race with
+0772-af_unix-Annotate-data-races-around-sk-sk_state-in-un.patch	HIGH	cherry-pick	6b4dffb64e98b9eacc7c214056146d32642f7e8a	af_unix: Annotate data-races around sk->sk_state in
+0773-af_unix-annote-lockless-accesses-to-unix_tot_infligh.patch	HIGH	cherry-pick	770bcb61d232c7327c4868310e59eb804b813843	af_unix: annote lockless accesses to
+0774-netfilter-nf_queue-hold-bridge-skb-dev-while-queued.patch	HIGH	cherry-pick	6959393851a8f850026129dff83752d238b16324	netfilter: nf_queue: hold bridge skb->dev while
+0775-loop-Check-for-overflow-while-configuring-loop.patch	HIGH	cherry-pick	a217715338fd48f72114725aa7a40e484a781ca7	loop: Check for overflow while configuring loop
+0776-net-sched-Abort-__tc_modify_qdisc-if-parent-class-do.patch	HIGH	cherry-pick	145fe6d33c4a5ac3f13cfd721a05c9682d16b291	net/sched: Abort __tc_modify_qdisc if parent class
+0777-UPSTREAM-lwtunnel-Validate-RTA_ENCAP_TYPE-attribute-.patch	HIGH	cherry-pick	eb9a4d8c84af6b9d5cc48958654ebbaab76108e9	UPSTREAM: lwtunnel: Validate RTA_ENCAP_TYPE attribute
+0778-BACKPORT-net-Fix-data-races-around-sysctl_optmem_max.patch	PREREQ	cherry-pick	72d6e9e547d9e3c5e3f8c2f3a0e4b4f1f4db95c2	BACKPORT: net: Fix data-races around
+0779-f2fs-use-f2fs_err-f2fs_warn-instead-of-the-removed-f.patch	PREREQ	cherry-pick	-	f2fs: use f2fs_err()/f2fs_warn() instead of the

@@ -1,0 +1,41 @@
+From e152d710b8993db0cc2fd433ca05f4c0efd5c11b Mon Sep 17 00:00:00 2001
+From: Santosh Sakore <quic_ssakore@quicinc.com>
+Date: Thu, 20 Mar 2025 15:49:10 +0530
+Subject: [PATCH 200/779] adsprpc: Add attribute and flag checks during map
+ creation
+
+A persistence map is expected to hold refs=2 during its creation.
+However, the Fuzzy test can create a persistence map by configuring
+a mismatch between attributes and flags using the KEEP MAP attribute
+and FD NOMAP flags. This sets the map reference count to 1. The user
+then calls fastrpc_internal_munmap_fd to free the map since it
+doesn't check flags, which can cause a use-after-free (UAF) for the
+file map and shared buffer. Add a check to restrict DMA handle
+maps with invalid attributes.
+
+Change-Id: I2f024ef99cc2a0487010504166e3af3433d5302d
+Acked-by: Santosh <quic_ssakore@quicinc.com>
+Signed-off-by: Santosh Sakore <quic_ssakore@quicinc.com>
+(cherry picked from commit e94474186657ac276fd6b7fc1852a0857254c9f4)
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit f01dace3543fda6e6125581fd0b5e2a304288267]
+---
+ drivers/char/adsprpc.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/char/adsprpc.c b/drivers/char/adsprpc.c
+index d789fef56bf79..2294e569d4d60 100755
+--- a/drivers/char/adsprpc.c
++++ b/drivers/char/adsprpc.c
+@@ -1011,6 +1011,11 @@ static int fastrpc_mmap_create(struct fastrpc_file *fl, int fd,
+ 		map->size = len;
+ 		map->va = (uintptr_t)region_vaddr;
+ 	} else if (mflags == FASTRPC_DMAHANDLE_NOMAP) {
++		if (map->attr & FASTRPC_ATTR_KEEP_MAP) {
++			pr_err("adsprpc: Invalid attribute 0x%x for fd %d\n", map->attr, fd);
++			err = -EINVAL;
++			goto bail;
++		}
+ 		VERIFY(err, !IS_ERR_OR_NULL(map->buf = dma_buf_get(fd)));
+ 		if (err)
+ 			goto bail;

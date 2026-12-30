@@ -1,0 +1,91 @@
+From 3478d247c853017456d592b6db69de60b846445f Mon Sep 17 00:00:00 2001
+From: Hui Su <sh_def@163.com>
+Date: Thu, 6 Aug 2026 22:23:04 +0800
+Subject: [PATCH 761/779] cpufreq: schedutil: Fix rate limit overflow
+
+commit 3bff8f8e95fdc6ad19c8a1a8f87029094747e4bf upstream.
+
+rate_limit_us is an unsigned int, while NSEC_PER_USEC is defined as
+1000L. On 32-bit systems, the multiplication is therefore performed
+using 32-bit unsigned arithmetic before the result is assigned to
+freq_update_delay_ns.
+
+For example, writing 4294968 to rate_limit_us wraps the delay from
+4294968000 ns to 704 ns. This makes schedutil update far more often
+than configured.
+
+Add sugov_update_rate_limit_us() to widen rate_limit_us to s64 before
+converting it to nanoseconds. Use the helper when updating the tunable
+through sysfs and when starting the governor, so both paths perform the
+conversion without overflow.
+
+Fixes: 9bdcb44e391d ("cpufreq: schedutil: New governor based on scheduler utilization data")
+Signed-off-by: Hui Su <sh_def@163.com>
+Reviewed-by: Zhongqiu Han <zhongqiu.han@oss.qualcomm.com>
+Cc: All applicable <stable@vger.kernel.org>
+Link: https://patch.msgid.link/20260806142304.1761454-1-sh_def@163.com
+Signed-off-by: Rafael J. Wysocki <rafael.j.wysocki@intel.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+Adapted to the separate up/down rate limit tunables of this tree.
+
+[op9r-kernel: hand-port of LineageOS android_kernel_oneplus_sm8250 commit 7a9c800ab2f4859a87e290c9d86dd3da3ca6a473]
+---
+ kernel/sched/cpufreq_schedutil.c | 22 ++++++++++++++++------
+ 1 file changed, 16 insertions(+), 6 deletions(-)
+
+diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c
+index e7d983aa64b71..d1ca2d9548423 100755
+--- a/kernel/sched/cpufreq_schedutil.c
++++ b/kernel/sched/cpufreq_schedutil.c
+@@ -128,6 +128,19 @@ static DEFINE_PER_CPU(struct sugov_tunables *, cached_tunables);
+ 
+ /************************ Governor internals ***********************/
+ 
++static void sugov_update_rate_limit_us(struct sugov_policy *sg_policy)
++{
++	/*
++	 * Cast rate_limit_us before multiplication to force 64-bit arithmetic.
++	 * Otherwise, on 32-bit platforms, both operands are converted to
++	 * 32-bit unsigned long and the multiplication may overflow.
++	 */
++	sg_policy->up_rate_delay_ns =
++		(s64)sg_policy->tunables->up_rate_limit_us * NSEC_PER_USEC;
++	sg_policy->down_rate_delay_ns =
++		(s64)sg_policy->tunables->down_rate_limit_us * NSEC_PER_USEC;
++}
++
+ static bool sugov_should_update_freq(struct sugov_policy *sg_policy, u64 time)
+ {
+ 	s64 delta_ns;
+@@ -1201,7 +1214,7 @@ static ssize_t up_rate_limit_us_store(struct gov_attr_set *attr_set,
+ 	tunables->up_rate_limit_us = rate_limit_us;
+ 
+ 	list_for_each_entry(sg_policy, &attr_set->policy_list, tunables_hook) {
+-		sg_policy->up_rate_delay_ns = rate_limit_us * NSEC_PER_USEC;
++		sg_policy->up_rate_delay_ns = (s64)rate_limit_us * NSEC_PER_USEC;
+ 		update_min_rate_limit_ns(sg_policy);
+ 	}
+ 
+@@ -1221,7 +1234,7 @@ static ssize_t down_rate_limit_us_store(struct gov_attr_set *attr_set,
+ 	tunables->down_rate_limit_us = rate_limit_us;
+ 
+ 	list_for_each_entry(sg_policy, &attr_set->policy_list, tunables_hook) {
+-		sg_policy->down_rate_delay_ns = rate_limit_us * NSEC_PER_USEC;
++		sg_policy->down_rate_delay_ns = (s64)rate_limit_us * NSEC_PER_USEC;
+ 		update_min_rate_limit_ns(sg_policy);
+ 	}
+ 
+@@ -1769,10 +1782,7 @@ static int sugov_start(struct cpufreq_policy *policy)
+ 	struct sugov_policy *sg_policy = policy->governor_data;
+ 	unsigned int cpu;
+ 
+-	sg_policy->up_rate_delay_ns =
+-		sg_policy->tunables->up_rate_limit_us * NSEC_PER_USEC;
+-	sg_policy->down_rate_delay_ns =
+-		sg_policy->tunables->down_rate_limit_us * NSEC_PER_USEC;
++	sugov_update_rate_limit_us(sg_policy);
+ 	update_min_rate_limit_ns(sg_policy);
+ 	sg_policy->last_freq_update_time	= 0;
+ 	sg_policy->next_freq			= 0;

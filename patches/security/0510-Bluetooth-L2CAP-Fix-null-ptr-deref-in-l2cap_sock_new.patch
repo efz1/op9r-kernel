@@ -1,0 +1,37 @@
+From e62f4bf24d5736760fa19abac002ff73c206667b Mon Sep 17 00:00:00 2001
+From: Siwei Zhang <oss@fourdim.xyz>
+Date: Wed, 15 Apr 2026 16:49:59 -0400
+Subject: [PATCH 510/779] Bluetooth: L2CAP: Fix null-ptr-deref in
+ l2cap_sock_new_connection_cb()
+
+commit 0a120d96166301d7a95be75b52f843837dbd1219 upstream.
+
+Add the same NULL guard already present in
+l2cap_sock_resume_cb() and l2cap_sock_ready_cb().
+
+Fixes: 80808e431e1e ("Bluetooth: Add l2cap_chan_ops abstraction")
+Cc: stable@kernel.org
+Signed-off-by: Siwei Zhang <oss@fourdim.xyz>
+Signed-off-by: Luiz Augusto von Dentz <luiz.von.dentz@intel.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit c0ee5ef407671069136c0d20cffbf3f95a3d78f7]
+---
+ net/bluetooth/l2cap_sock.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/net/bluetooth/l2cap_sock.c b/net/bluetooth/l2cap_sock.c
+index fc407fc7c9e65..422c3721d075c 100644
+--- a/net/bluetooth/l2cap_sock.c
++++ b/net/bluetooth/l2cap_sock.c
+@@ -1245,6 +1245,9 @@ static struct l2cap_chan *l2cap_sock_new_connection_cb(struct l2cap_chan *chan)
+ {
+ 	struct sock *sk, *parent = chan->data;
+ 
++	if (!parent)
++		return NULL;
++
+ 	lock_sock(parent);
+ 
+ 	/* Check for backlog size */

@@ -1,0 +1,89 @@
+From af2a5cca6c51d285c83a9a250cffa4a890d9b7da Mon Sep 17 00:00:00 2001
+From: Thomas Gleixner <tglx@linutronix.de>
+Date: Mon, 24 Feb 2020 15:01:52 +0100
+Subject: [PATCH 276/779] UPSTREAM: bpf, lpm: Make locking RT friendly
+
+The LPM trie map cannot be used in contexts like perf, kprobes and tracing
+as this map type dynamically allocates memory.
+
+The memory allocation happens with a raw spinlock held which is a truly
+spinning lock on a PREEMPT RT enabled kernel which disables preemption and
+interrupts.
+
+As RT does not allow memory allocation from such a section for various
+reasons, convert the raw spinlock to a regular spinlock.
+
+On a RT enabled kernel these locks are substituted by 'sleeping' spinlocks
+which provide the proper protection but keep the code preemptible.
+
+On a non-RT kernel regular spinlocks map to raw spinlocks, i.e. this does
+not cause any functional change.
+
+Change-Id: Id810eeeb5a09152e0f96e571dcf0d9ae288932a2
+Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+Link: https://lore.kernel.org/bpf/20200224145644.602129531@linutronix.de
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 0d1f640693abfa0a75d6709847f2aff6475621af]
+---
+ kernel/bpf/lpm_trie.c | 12 ++++++------
+ 1 file changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/kernel/bpf/lpm_trie.c b/kernel/bpf/lpm_trie.c
+index a61a0aab6a294..b2a1faa5a9aeb 100644
+--- a/kernel/bpf/lpm_trie.c
++++ b/kernel/bpf/lpm_trie.c
+@@ -34,7 +34,7 @@ struct lpm_trie {
+ 	size_t				n_entries;
+ 	size_t				max_prefixlen;
+ 	size_t				data_size;
+-	raw_spinlock_t			lock;
++	spinlock_t			lock;
+ };
+ 
+ /* This trie implements a longest prefix match algorithm that can be used to
+@@ -276,7 +276,7 @@ static int trie_update_elem(struct bpf_map *map,
+ 	if (key->prefixlen > trie->max_prefixlen)
+ 		return -EINVAL;
+ 
+-	raw_spin_lock_irqsave(&trie->lock, irq_flags);
++	spin_lock_irqsave(&trie->lock, irq_flags);
+ 
+ 	/* Allocate and fill a new node */
+ 
+@@ -383,7 +383,7 @@ static int trie_update_elem(struct bpf_map *map,
+ 		kfree(im_node);
+ 	}
+ 
+-	raw_spin_unlock_irqrestore(&trie->lock, irq_flags);
++	spin_unlock_irqrestore(&trie->lock, irq_flags);
+ 
+ 	return ret;
+ }
+@@ -403,7 +403,7 @@ static int trie_delete_elem(struct bpf_map *map, void *_key)
+ 	if (key->prefixlen > trie->max_prefixlen)
+ 		return -EINVAL;
+ 
+-	raw_spin_lock_irqsave(&trie->lock, irq_flags);
++	spin_lock_irqsave(&trie->lock, irq_flags);
+ 
+ 	/* Walk the tree looking for an exact key/length match and keeping
+ 	 * track of the path we traverse.  We will need to know the node
+@@ -479,7 +479,7 @@ static int trie_delete_elem(struct bpf_map *map, void *_key)
+ 	kfree_rcu(node, rcu);
+ 
+ out:
+-	raw_spin_unlock_irqrestore(&trie->lock, irq_flags);
++	spin_unlock_irqrestore(&trie->lock, irq_flags);
+ 
+ 	return ret;
+ }
+@@ -541,7 +541,7 @@ static struct bpf_map *trie_alloc(union bpf_attr *attr)
+ 	if (ret)
+ 		goto out_err;
+ 
+-	raw_spin_lock_init(&trie->lock);
++	spin_lock_init(&trie->lock);
+ 
+ 	return &trie->map;
+ out_err:

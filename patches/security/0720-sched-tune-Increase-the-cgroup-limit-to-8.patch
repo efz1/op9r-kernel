@@ -1,0 +1,33 @@
+From 885f851758747ef2ef7794ef9043362e7022455b Mon Sep 17 00:00:00 2001
+From: Wei Wang <wvw@google.com>
+Date: Tue, 19 Nov 2019 19:53:47 -0800
+Subject: [PATCH 720/779] sched/tune: Increase the cgroup limit to 8
+
+We have 7 groups that is: background/ camera-daemon/ foreground/ rt/
+nnapi-hal/ top-app and root group. Adding another one for testing.
+
+Bug: 150582812
+Test: Build
+Change-Id: I2d749a7bde4ad4c7c05f7218c9a5f39f8533acae
+Signed-off-by: Wei Wang <wvw@google.com>
+(cherry picked from commit 33b0444720e2d492326e4713179d5363472aba8b)
+Signed-off-by: davidchao <davidchao@google.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 09e2ef5ec8897c478538d9e6fbcd6ccd3ddb00e1]
+---
+ kernel/sched/tune.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/sched/tune.c b/kernel/sched/tune.c
+index 3f25d1eb15a4e..19ec700c78dc6 100755
+--- a/kernel/sched/tune.c
++++ b/kernel/sched/tune.c
+@@ -181,7 +181,7 @@ root_schedtune = {
+  *    implementation especially for the computation of the per-CPU boost
+  *    value
+  */
+-#define BOOSTGROUPS_COUNT 6
++#define BOOSTGROUPS_COUNT 8
+ 
+ /* Array of configured boostgroups */
+ static struct schedtune *allocated_group[BOOSTGROUPS_COUNT] = {

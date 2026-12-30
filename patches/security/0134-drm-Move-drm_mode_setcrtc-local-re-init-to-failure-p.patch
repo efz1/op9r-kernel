@@ -1,0 +1,72 @@
+From df90e5bfc00241d2320b3ed9c8a498604ee0f45f Mon Sep 17 00:00:00 2001
+From: Sean Paul <seanpaul@chromium.org>
+Date: Thu, 29 Nov 2018 10:04:15 -0500
+Subject: [PATCH 134/779] drm: Move drm_mode_setcrtc() local re-init to failure
+ path
+
+[ Upstream commit c232e9f41b136c141df9938024e521191a7b910d ]
+
+Instead of always re-initializing the variables we need to clean up on
+out, move the re-initialization into the branch that goes back to retry
+label.
+
+This is a lateral move right now, but will allow us to pull out the
+modeset locking into common code. I kept this change separate to make
+things easier to review.
+
+Changes in v2:
+- None
+
+Reviewed-by: Daniel Vetter <daniel@ffwll.ch>
+Signed-off-by: Sean Paul <seanpaul@chromium.org>
+Link: https://patchwork.freedesktop.org/patch/msgid/20181129150423.239081-2-sean@poorly.run
+Stable-dep-of: b6802b61a9d0 ("drm/crtc: fix uninitialized variable use even harder")
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 831d8d67c339a5782e75c8c907fd90a6a91b4b34]
+[op9r-kernel: prerequisite of LineageOS commit 98d49bc3f629]
+---
+ drivers/gpu/drm/drm_crtc.c | 16 +++++++++-------
+ 1 file changed, 9 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/gpu/drm/drm_crtc.c b/drivers/gpu/drm/drm_crtc.c
+index 6e241a3c31ee3..f49b14be520fa 100644
+--- a/drivers/gpu/drm/drm_crtc.c
++++ b/drivers/gpu/drm/drm_crtc.c
+@@ -567,9 +567,9 @@ int drm_mode_setcrtc(struct drm_device *dev, void *data,
+ 	struct drm_mode_crtc *crtc_req = data;
+ 	struct drm_crtc *crtc;
+ 	struct drm_plane *plane;
+-	struct drm_connector **connector_set, *connector;
+-	struct drm_framebuffer *fb;
+-	struct drm_display_mode *mode;
++	struct drm_connector **connector_set = NULL, *connector;
++	struct drm_framebuffer *fb = NULL;
++	struct drm_display_mode *mode = NULL;
+ 	struct drm_mode_set set;
+ 	uint32_t __user *set_connectors_ptr;
+ 	struct drm_modeset_acquire_ctx ctx;
+@@ -602,10 +602,6 @@ int drm_mode_setcrtc(struct drm_device *dev, void *data,
+ 	mutex_lock(&crtc->dev->mode_config.mutex);
+ 	drm_modeset_acquire_init(&ctx, DRM_MODESET_ACQUIRE_INTERRUPTIBLE);
+ retry:
+-	connector_set = NULL;
+-	fb = NULL;
+-	mode = NULL;
+-
+ 	ret = drm_modeset_lock_all_ctx(crtc->dev, &ctx);
+ 	if (ret)
+ 		goto out;
+@@ -767,6 +763,12 @@ int drm_mode_setcrtc(struct drm_device *dev, void *data,
+ 	}
+ 	kfree(connector_set);
+ 	drm_mode_destroy(dev, mode);
++
++	/* In case we need to retry... */
++	connector_set = NULL;
++	fb = NULL;
++	mode = NULL;
++
+ 	if (ret == -EDEADLK) {
+ 		ret = drm_modeset_backoff(&ctx);
+ 		if (!ret)

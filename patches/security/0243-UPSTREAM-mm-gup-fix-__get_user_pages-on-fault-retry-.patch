@@ -1,0 +1,65 @@
+From ae9d821938cdcae2d5660f4e9bf781608757a8aa Mon Sep 17 00:00:00 2001
+From: Peter Xu <peterx@redhat.com>
+Date: Wed, 1 Apr 2020 21:08:02 -0700
+Subject: [PATCH 243/779] UPSTREAM: mm/gup: fix __get_user_pages() on fault
+ retry of hugetlb
+
+When follow_hugetlb_page() returns with *locked==0, it means we've got a
+VM_FAULT_RETRY within the fauling process and we've released the mmap_sem.
+When that happens, we should stop and bail out.
+
+Signed-off-by: Peter Xu <peterx@redhat.com>
+Signed-off-by: Andrew Morton <akpm@linux-foundation.org>
+Tested-by: Brian Geffon <bgeffon@google.com>
+Cc: Andrea Arcangeli <aarcange@redhat.com>
+Cc: Bobby Powers <bobbypowers@gmail.com>
+Cc: David Hildenbrand <david@redhat.com>
+Cc: Denis Plotnikov <dplotnikov@virtuozzo.com>
+Cc: "Dr . David Alan Gilbert" <dgilbert@redhat.com>
+Cc: Hugh Dickins <hughd@google.com>
+Cc: Jerome Glisse <jglisse@redhat.com>
+Cc: Johannes Weiner <hannes@cmpxchg.org>
+Cc: "Kirill A . Shutemov" <kirill@shutemov.name>
+Cc: Martin Cracauer <cracauer@cons.org>
+Cc: Marty McFadden <mcfadden8@llnl.gov>
+Cc: Matthew Wilcox <willy@infradead.org>
+Cc: Maya Gokhale <gokhale2@llnl.gov>
+Cc: Mel Gorman <mgorman@suse.de>
+Cc: Mike Kravetz <mike.kravetz@oracle.com>
+Cc: Mike Rapoport <rppt@linux.vnet.ibm.com>
+Cc: Pavel Emelyanov <xemul@openvz.org>
+Link: http://lkml.kernel.org/r/20200220155353.8676-3-peterx@redhat.com
+Signed-off-by: Linus Torvalds <torvalds@linux-foundation.org>
+(cherry picked from commit ad415db817964e96df824e8bb1a861527f8012b6)
+
+Bug: 176847924
+Signed-off-by: Kalesh Singh <kaleshsingh@google.com>
+Change-Id: Ie7482106a07d4ee84b608f99192151d221605efb
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit da86713cb73cbd33fb3f345710d1f0922d1af7aa]
+[op9r-kernel: prerequisite of LineageOS commit df9ad958d826]
+---
+ mm/gup.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/mm/gup.c b/mm/gup.c
+index 1ae53fbdf4515..683f8643a5336 100644
+--- a/mm/gup.c
++++ b/mm/gup.c
+@@ -738,6 +738,16 @@ static long __get_user_pages(struct task_struct *tsk, struct mm_struct *mm,
+ 				i = follow_hugetlb_page(mm, vma, pages, vmas,
+ 						&start, &nr_pages, i,
+ 						foll_flags, locked);
++				if (locked && *locked == 0) {
++					/*
++					 * We've got a VM_FAULT_RETRY
++					 * and we've lost mmap_sem.
++					 * We must stop here.
++					 */
++					BUG_ON(gup_flags & FOLL_NOWAIT);
++					BUG_ON(ret != 0);
++					goto out;
++				}
+ 				continue;
+ 			}
+ 		}

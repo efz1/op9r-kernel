@@ -1,0 +1,48 @@
+From 8586f376d2a0c474741089b60140d4e799d8d327 Mon Sep 17 00:00:00 2001
+From: Peter Xu <peterx@redhat.com>
+Date: Tue, 7 Apr 2020 21:40:10 -0400
+Subject: [PATCH 246/779] UPSTREAM: mm/gup: Mark lock taken only after a
+ successful retake
+
+It's definitely incorrect to mark the lock as taken even if
+down_read_killable() failed.
+
+This wass overlooked when we switched from down_read() to
+down_read_killable() because down_read() won't fail while
+down_read_killable() could.
+
+Fixes: 71335f37c5e8 ("mm/gup: allow to react to fatal signals")
+Reported-by: syzbot+a8c70b7f3579fc0587dc@syzkaller.appspotmail.com
+Signed-off-by: Peter Xu <peterx@redhat.com>
+Signed-off-by: Linus Torvalds <torvalds@linux-foundation.org>
+(cherry picked from commit c7b6a566b98524baea6a244186e665d22b633545)
+
+Bug: 176847924
+Signed-off-by: Kalesh Singh <kaleshsingh@google.com>
+Change-Id: Id0e1fe147e87ff6bba02d5e590f6346089c5e650
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit df9ad958d826f4c2fdab243e5db597abbe43ff19]
+---
+ mm/gup.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/mm/gup.c b/mm/gup.c
+index b7c7a02980697..08bccd10d708d 100644
+--- a/mm/gup.c
++++ b/mm/gup.c
+@@ -996,7 +996,6 @@ static __always_inline long __get_user_pages_locked(struct task_struct *tsk,
+ 		if (fatal_signal_pending(current))
+ 			break;
+ 
+-		*locked = 1;
+ 		ret = down_read_killable(&mm->mmap_sem);
+ 		if (ret) {
+ 			BUG_ON(ret > 0);
+@@ -1005,6 +1004,7 @@ static __always_inline long __get_user_pages_locked(struct task_struct *tsk,
+ 			break;
+ 		}
+ 
++		*locked = 1;
+ 		ret = __get_user_pages(tsk, mm, start, 1, flags | FOLL_TRIED,
+ 				       pages, NULL, locked);
+ 		if (!*locked) {

@@ -1,0 +1,48 @@
+From 854aed4eb935170d064c1e127ac209b474e2a27a Mon Sep 17 00:00:00 2001
+From: Joonwon Kang <joonwonkang@google.com>
+Date: Wed, 4 Mar 2026 07:36:09 +0000
+Subject: [PATCH 504/779] mailbox: Prevent out-of-bounds access in
+ of_mbox_index_xlate()
+
+[ Upstream commit fcd7f96c783626c07ee3ed75fa3739a8a2052310 ]
+
+Although it is guided that `#mbox-cells` must be at least 1, there are
+many instances of `#mbox-cells = <0>;` in the device tree. If that is
+the case and the corresponding mailbox controller does not provide
+`fw_xlate` and of_xlate` function pointers, `of_mbox_index_xlate()` will
+be used by default and out-of-bounds accesses could occur due to lack of
+bounds check in that function.
+
+Cc: stable@vger.kernel.org
+Signed-off-by: Joonwon Kang <joonwonkang@google.com>
+Signed-off-by: Jassi Brar <jassisinghbrar@gmail.com>
+[ changed sp->nargs to sp->args_count in the code and
+fw_mbox_index_xlate() to of_mbox_index_xlate() in the commit message. ]
+Signed-off-by: Joonwon Kang <joonwonkang@google.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 14a71d7f8c7f6d39702aafddca94f058a1a2620e]
+---
+ drivers/mailbox/mailbox.c | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/mailbox/mailbox.c b/drivers/mailbox/mailbox.c
+index 3980e5006b003..702063e996671 100644
+--- a/drivers/mailbox/mailbox.c
++++ b/drivers/mailbox/mailbox.c
+@@ -452,12 +452,10 @@ static struct mbox_chan *
+ of_mbox_index_xlate(struct mbox_controller *mbox,
+ 		    const struct of_phandle_args *sp)
+ {
+-	int ind = sp->args[0];
+-
+-	if (ind >= mbox->num_chans)
++	if (sp->args_count < 1 || sp->args[0] >= mbox->num_chans)
+ 		return ERR_PTR(-EINVAL);
+ 
+-	return &mbox->chans[ind];
++	return &mbox->chans[sp->args[0]];
+ }
+ 
+ /**

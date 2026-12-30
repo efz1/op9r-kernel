@@ -1,0 +1,55 @@
+From f8c9a2549eb262703cfe68d688ce1ee6045fa613 Mon Sep 17 00:00:00 2001
+From: Kemeng Shi <shikemeng@huaweicloud.com>
+Date: Fri, 5 Jan 2024 17:20:54 +0800
+Subject: [PATCH 389/779] ext4: remove unused return value of __mb_check_buddy
+
+[ Upstream commit 133de5a0d8f8e32b34feaa8beae7a189482f1856 ]
+
+Remove unused return value of __mb_check_buddy.
+
+Signed-off-by: Kemeng Shi <shikemeng@huaweicloud.com>
+Reviewed-by: Jan Kara <jack@suse.cz>
+Link: https://lore.kernel.org/r/20240105092102.496631-2-shikemeng@huaweicloud.com
+Signed-off-by: Theodore Ts'o <tytso@mit.edu>
+Stable-dep-of: d9ee3ff810f1 ("ext4: improve integrity checking in __mb_check_buddy by enhancing order-0 validation")
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[uli: backport to 4.19]
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit c5b54c0dd1d7e5b578b6316f01d2e0d49fc8668c]
+[op9r-kernel: prerequisite of LineageOS commit 123ee51e51ca]
+---
+ fs/ext4/mballoc.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/fs/ext4/mballoc.c b/fs/ext4/mballoc.c
+index b1615ee63b07c..81573f17c87af 100644
+--- a/fs/ext4/mballoc.c
++++ b/fs/ext4/mballoc.c
+@@ -540,7 +540,7 @@ do {									\
+ 	}								\
+ } while (0)
+ 
+-static int __mb_check_buddy(struct ext4_buddy *e4b, char *file,
++static void __mb_check_buddy(struct ext4_buddy *e4b, char *file,
+ 				const char *function, int line)
+ {
+ 	struct super_block *sb = e4b->bd_sb;
+@@ -561,7 +561,7 @@ static int __mb_check_buddy(struct ext4_buddy *e4b, char *file,
+ 	{
+ 		static int mb_check_counter;
+ 		if (mb_check_counter++ % 100 != 0)
+-			return 0;
++			return;
+ 	}
+ 
+ 	while (order > 1) {
+@@ -637,7 +637,6 @@ static int __mb_check_buddy(struct ext4_buddy *e4b, char *file,
+ 		for (i = 0; i < pa->pa_len; i++)
+ 			MB_CHECK_ASSERT(mb_test_bit(k + i, buddy));
+ 	}
+-	return 0;
+ }
+ #undef MB_CHECK_ASSERT
+ #define mb_check_buddy(e4b) __mb_check_buddy(e4b,	\

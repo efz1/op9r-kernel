@@ -38,6 +38,15 @@ are resolved to their newest version at fetch time: **BakaSU** (newest release) 
 - **SUSFS** -- the 4.19 backport + a OnePlus/sm8250 fix, **tracked from the NonGKI repos** and
   synced into [`patches/`](patches/) at fetch time. `patches/` as committed is the baseline
   snapshot (v2.4.0); the build uses whatever NonGKI has latest.
+- **Security backport series** -- 808 patches cherry-picked / hand-ported from LineageOS
+  `android_kernel_oneplus_sm8250` (the OnePlus 8/9/9R lineage tree, which keeps receiving
+  fixes after the stock tree stopped at 2024-05), applied right after the pristine export by
+  [`scripts/apply_security_patches.sh`](scripts/apply_security_patches.sh). The series lives in
+  [`patches/security/`](patches/security/) with a per-patch manifest
+  ([`series.txt`](patches/security/series.txt): class, LineageOS commit, subject); every patch
+  must apply with `git apply` -- no fuzz, hard failure otherwise. See
+  [`patches/security/README.md`](patches/security/README.md) for scope, method and what was
+  deliberately left out.
 - **Baseband Guard** -- the anti-brick LSM from the base kernel, kept on.
 - **Identity** -- `uname -r`, `/proc/version`, `uname -v` and `/proc/config.gz` are made
   **byte-identical to the stock OOS 14.0.0.601 kernel**. The values are read from the stock
@@ -109,6 +118,7 @@ touching the SUSFS patches or the defconfig.
 ```
 config/inputs.lock             pinned inputs + the tracking knobs (source this)
 patches/                       SUSFS 4.19 backport baseline (refreshed from NonGKI at fetch time)
+patches/security/              LineageOS security backport series (808 patches + series.txt manifest)
 scripts/                       the build chain + helpers (resolve_bakasu_latest.py, bootimg_repack.py, ...)
 .github/workflows/release.yml  monthly build + draft/attest/publish release
 README.md / NOTES.md

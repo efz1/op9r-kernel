@@ -1,0 +1,97 @@
+From db264cac0d582207b10c565d7d84b1ed4fad0528 Mon Sep 17 00:00:00 2001
+From: Roman Gushchin <guro@fb.com>
+Date: Sat, 1 Dec 2018 10:39:44 -0800
+Subject: [PATCH 271/779] UPSTREAM: bpf: refactor bpf_test_run() to separate
+ own failures and test program result
+
+After commit f42ee093be29 ("bpf/test_run: support cgroup local
+storage") the bpf_test_run() function may fail with -ENOMEM, if
+it's not possible to allocate memory for a cgroup local storage.
+
+This error shouldn't be mixed with the return value of the testing
+program. Let's add an additional argument with a pointer where to
+store the testing program's result; and make bpf_test_run()
+return either 0 or -ENOMEM.
+
+Fixes: f42ee093be29 ("bpf/test_run: support cgroup local storage")
+Reported-by: Dan Carpenter <dan.carpenter@oracle.com>
+Suggested-by: Alexei Starovoitov <ast@kernel.org>
+Change-Id: I55188ea781e8289489af0e850ce96ce4450f98e2
+Signed-off-by: Roman Gushchin <guro@fb.com>
+Cc: Daniel Borkmann <daniel@iogearbox.net>
+Cc: Alexei Starovoitov <ast@kernel.org>
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 093b9c78c93ce77cb2cbf63e374934ff7fb23aa8]
+[op9r-kernel: prerequisite of LineageOS commit acd4b0c16832]
+---
+ net/bpf/test_run.c | 21 +++++++++++++++------
+ 1 file changed, 15 insertions(+), 6 deletions(-)
+
+diff --git a/net/bpf/test_run.c b/net/bpf/test_run.c
+index e8352094561db..3a920d27ab55e 100644
+--- a/net/bpf/test_run.c
++++ b/net/bpf/test_run.c
+@@ -28,11 +28,12 @@ static __always_inline u32 bpf_test_run_one(struct bpf_prog *prog, void *ctx,
+ 	return ret;
+ }
+ 
+-static u32 bpf_test_run(struct bpf_prog *prog, void *ctx, u32 repeat, u32 *time)
++static int bpf_test_run(struct bpf_prog *prog, void *ctx, u32 repeat, u32 *ret,
++			u32 *time)
+ {
+ 	struct bpf_cgroup_storage *storage = NULL;
+ 	u64 time_start, time_spent = 0;
+-	u32 ret = 0, i;
++	u32 i;
+ 
+ 	storage = bpf_cgroup_storage_alloc(prog);
+ 	if (IS_ERR(storage))
+@@ -42,7 +43,7 @@ static u32 bpf_test_run(struct bpf_prog *prog, void *ctx, u32 repeat, u32 *time)
+ 		repeat = 1;
+ 	time_start = ktime_get_ns();
+ 	for (i = 0; i < repeat; i++) {
+-		ret = bpf_test_run_one(prog, ctx, storage);
++		*ret = bpf_test_run_one(prog, ctx, storage);
+ 		if (need_resched()) {
+ 			if (signal_pending(current))
+ 				break;
+@@ -57,7 +58,7 @@ static u32 bpf_test_run(struct bpf_prog *prog, void *ctx, u32 repeat, u32 *time)
+ 
+ 	bpf_cgroup_storage_free(storage);
+ 
+-	return ret;
++	return 0;
+ }
+ 
+ static int bpf_test_finish(const union bpf_attr *kattr,
+@@ -157,7 +158,12 @@ int bpf_prog_test_run_skb(struct bpf_prog *prog, const union bpf_attr *kattr,
+ 		__skb_push(skb, hh_len);
+ 	if (is_direct_pkt_access)
+ 		bpf_compute_data_pointers(skb);
+-	retval = bpf_test_run(prog, skb, repeat, &duration);
++	ret = bpf_test_run(prog, skb, repeat, &retval, &duration);
++	if (ret) {
++		kfree_skb(skb);
++		kfree(sk);
++		return ret;
++	}
+ 	if (!is_l2) {
+ 		if (skb_headroom(skb) < hh_len) {
+ 			int nhead = HH_DATA_ALIGN(hh_len - skb_headroom(skb));
+@@ -204,11 +210,14 @@ int bpf_prog_test_run_xdp(struct bpf_prog *prog, const union bpf_attr *kattr,
+ 	rxqueue = __netif_get_rx_queue(current->nsproxy->net_ns->loopback_dev, 0);
+ 	xdp.rxq = &rxqueue->xdp_rxq;
+ 
+-	retval = bpf_test_run(prog, &xdp, repeat, &duration);
++	ret = bpf_test_run(prog, &xdp, repeat, &retval, &duration);
++	if (ret)
++		goto out;
+ 	if (xdp.data != data + XDP_PACKET_HEADROOM + NET_IP_ALIGN ||
+ 	    xdp.data_end != xdp.data + size)
+ 		size = xdp.data_end - xdp.data;
+ 	ret = bpf_test_finish(kattr, uattr, xdp.data, size, retval, duration);
++out:
+ 	kfree(data);
+ 	return ret;
+ }

@@ -1,0 +1,45 @@
+From 56905fdac9fba3cd6e4c421b971777577152fd46 Mon Sep 17 00:00:00 2001
+From: Pulkit Singh Tak <quic_ptak@quicinc.com>
+Date: Fri, 17 Jan 2025 17:28:14 +0530
+Subject: [PATCH 157/779] msm: eva: Copy back the validated size to avoid
+ security issue
+
+As we are reading the packet from a shared queue, there is a
+possibility to currupt the packet->size data of shared queue by
+mallicious FW after validating it in the kernel driver.
+
+Change-Id: Ib9eed5e4155c67d155993ef4445d3fd2499b8b6f
+Signed-off-by: ptak<quic_ptak@quicinc.com>
+(cherry picked from commit d735e9ea814aef59be147e6541ec16d57931b01a)
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 52574d44ab14fcb5700d956926e1522ab016c52d]
+---
+ drivers/media/platform/msm/cvp/cvp_hfi.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/media/platform/msm/cvp/cvp_hfi.c b/drivers/media/platform/msm/cvp/cvp_hfi.c
+index 68802dc69d466..7982df3bd876c 100755
+--- a/drivers/media/platform/msm/cvp/cvp_hfi.c
++++ b/drivers/media/platform/msm/cvp/cvp_hfi.c
+@@ -781,7 +781,7 @@ static int __read_queue(struct cvp_iface_q_info *qinfo, u8 *packet,
+ 	u32 *read_ptr;
+ 	u32 receive_request = 0;
+ 	u32 read_idx, write_idx;
+-		int rc = 0;
++	int rc = 0;
+ 
+ 	if (!qinfo || !packet || !pb_tx_req_is_set) {
+ 		dprintk(CVP_ERR, "Invalid Params\n");
+@@ -883,6 +883,12 @@ static int __read_queue(struct cvp_iface_q_info *qinfo, u8 *packet,
+ 					(u8 *)qinfo->q_array.align_virtual_addr,
+ 					new_read_idx << 2);
+ 		}
++		/*
++		 * Copy back the validated size to avoid security issue. As we are reading
++		 * the packet from a shared queue, there is a possibility to get the
++		 * packet->size data corrupted of shared queue by mallicious FW.
++		 */
++		*((u32 *) packet) = packet_size_in_words << 2;
+ 	} else {
+ 		dprintk(CVP_WARN,
+ 			"BAD packet received, read_idx: %#x, pkt_size: %d\n",

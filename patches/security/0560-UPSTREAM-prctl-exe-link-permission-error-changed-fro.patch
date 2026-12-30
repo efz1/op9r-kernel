@@ -1,0 +1,36 @@
+From 9d6391d4bf605d7e7ba8e0f45c5c9f0ae8d549a8 Mon Sep 17 00:00:00 2001
+From: Nicolas Viennot <Nicolas.Viennot@twosigma.com>
+Date: Sun, 19 Jul 2020 12:04:16 +0200
+Subject: [PATCH 560/779] UPSTREAM: prctl: exe link permission error changed
+ from -EINVAL to -EPERM
+
+This brings consistency with the rest of the prctl() syscall where
+-EPERM is returned when failing a capability check.
+
+Change-Id: I1b27a485d4ca9dd99376c6628572509835aabaf3
+Signed-off-by: Nicolas Viennot <Nicolas.Viennot@twosigma.com>
+Signed-off-by: Adrian Reber <areber@redhat.com>
+Reviewed-by: Serge Hallyn <serge@hallyn.com>
+Link: https://lore.kernel.org/r/20200719100418.2112740-7-areber@redhat.com
+Signed-off-by: Christian Brauner <christian.brauner@ubuntu.com>
+Signed-off-by: ralph950412 <ralph950412@gmail.com>
+Signed-off-by: rsuntk <rissu.ntk@gmail.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit e86efe1e99ef4de55944e2f3dcebad26f7b63bbc]
+---
+ kernel/sys.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/sys.c b/kernel/sys.c
+index cb4ae81cefd32..7b9db57705394 100644
+--- a/kernel/sys.c
++++ b/kernel/sys.c
+@@ -2014,7 +2014,7 @@ static int prctl_set_mm_map(int opt, const void __user *addr, unsigned long data
+ 		 * This may have implications in the tomoyo subsystem.
+ 		 */
+ 		if (!checkpoint_restore_ns_capable(current_user_ns()))
+-			return -EINVAL;
++			return -EPERM;
+ 
+ 		error = prctl_set_mm_exe_file(mm, prctl_map.exe_fd);
+ 		if (error)

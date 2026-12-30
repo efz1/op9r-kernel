@@ -1,0 +1,36 @@
+From 2bbb27dc267f26db404c5fd10d19588db4d6d7bc Mon Sep 17 00:00:00 2001
+From: Lucas Stach <l.stach@pengutronix.de>
+Date: Thu, 11 Jan 2018 17:48:29 +0100
+Subject: [PATCH 489/779] UPSTREAM: dma-buf: clarify locking documentation for
+ reservation_object_get_excl
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The documentation was misleading, as for a lot of use-cases holding
+the RCU read side lock is sufficient.
+
+Change-Id: I1694f696afcea9663b5c8e58368b1feb3c96e6c3
+Signed-off-by: Lucas Stach <l.stach@pengutronix.de>
+Reviewed-by: Christian Konig <christian.koenig@amd.com>
+Link: https://patchwork.freedesktop.org/patch/msgid/20180111165302.25556-2-l.stach@pengutronix.de
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit c53a29cecdfcafd32437ce778ba30f3700fadb05]
+---
+ include/linux/reservation.h | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/include/linux/reservation.h b/include/linux/reservation.h
+index 5ddb0e143721f..483dbc7b102d1 100644
+--- a/include/linux/reservation.h
++++ b/include/linux/reservation.h
+@@ -223,7 +223,8 @@ reservation_object_unlock(struct reservation_object *obj)
+  * @obj: the reservation object
+  *
+  * Returns the exclusive fence (if any).  Does NOT take a
+- * reference.  The obj->lock must be held.
++ * reference. Writers must hold obj->lock, readers may only
++ * hold a RCU read side lock.
+  *
+  * RETURNS
+  * The exclusive fence or NULL

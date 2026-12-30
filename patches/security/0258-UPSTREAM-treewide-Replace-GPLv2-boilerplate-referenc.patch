@@ -1,0 +1,126 @@
+From ae60fe09d0df74333a2241d3e455edb688c90d19 Mon Sep 17 00:00:00 2001
+From: Thomas Gleixner <tglx@linutronix.de>
+Date: Tue, 4 Jun 2019 10:10:45 +0200
+Subject: [PATCH 258/779] UPSTREAM: treewide: Replace GPLv2
+ boilerplate/reference with SPDX - rule 451
+
+Based on 1 normalized pattern(s):
+
+  this file is subject to the terms and conditions of version 2 of the
+  gnu general public license see the file copying in the main
+  directory of the linux distribution for more details
+
+extracted by the scancode license scanner the SPDX license identifier
+
+  GPL-2.0-only
+
+has been chosen to replace the boilerplate/reference in 5 file(s).
+
+Change-Id: I8d95ed3d46b0fab9bdcfcb286a583054ddd7d8ea
+Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
+Reviewed-by: Enrico Weigelt <info@metux.net>
+Reviewed-by: Allison Randal <allison@lohutok.net>
+Cc: linux-spdx@vger.kernel.org
+Link: https://lkml.kernel.org/r/20190604081200.872755311@linutronix.de
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit b6d196155c6bd7052757fcce4012a3dc6c15e36a]
+[op9r-kernel: prerequisite of LineageOS commit 85afe91572cf]
+---
+ include/linux/cgroup_rdma.h | 5 +----
+ kernel/bpf/cgroup.c         | 5 +----
+ kernel/bpf/lpm_trie.c       | 5 +----
+ kernel/cgroup/pids.c        | 5 +----
+ kernel/cgroup/rdma.c        | 5 +----
+ 5 files changed, 5 insertions(+), 20 deletions(-)
+
+diff --git a/include/linux/cgroup_rdma.h b/include/linux/cgroup_rdma.h
+index e94290b29e99f..aa5b50b249ded 100644
+--- a/include/linux/cgroup_rdma.h
++++ b/include/linux/cgroup_rdma.h
+@@ -1,9 +1,6 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
+ /*
+  * Copyright (C) 2016 Parav Pandit <pandit.parav@gmail.com>
+- *
+- * This file is subject to the terms and conditions of version 2 of the GNU
+- * General Public License. See the file COPYING in the main directory of the
+- * Linux distribution for more details.
+  */
+ 
+ #ifndef _CGROUP_RDMA_H
+diff --git a/kernel/bpf/cgroup.c b/kernel/bpf/cgroup.c
+index 1a8b922d8fe49..0e5da079a4f5e 100644
+--- a/kernel/bpf/cgroup.c
++++ b/kernel/bpf/cgroup.c
+@@ -1,11 +1,8 @@
++// SPDX-License-Identifier: GPL-2.0-only
+ /*
+  * Functions to manage eBPF programs attached to cgroups
+  *
+  * Copyright (c) 2016 Daniel Mack
+- *
+- * This file is subject to the terms and conditions of version 2 of the GNU
+- * General Public License.  See the file COPYING in the main directory of the
+- * Linux distribution for more details.
+  */
+ 
+ #include <linux/kernel.h>
+diff --git a/kernel/bpf/lpm_trie.c b/kernel/bpf/lpm_trie.c
+index a325a0cbe29f2..a61a0aab6a294 100644
+--- a/kernel/bpf/lpm_trie.c
++++ b/kernel/bpf/lpm_trie.c
+@@ -1,12 +1,9 @@
++// SPDX-License-Identifier: GPL-2.0-only
+ /*
+  * Longest prefix match list implementation
+  *
+  * Copyright (c) 2016,2017 Daniel Mack
+  * Copyright (c) 2016 David Herrmann
+- *
+- * This file is subject to the terms and conditions of version 2 of the GNU
+- * General Public License.  See the file COPYING in the main directory of the
+- * Linux distribution for more details.
+  */
+ 
+ #include <linux/bpf.h>
+diff --git a/kernel/cgroup/pids.c b/kernel/cgroup/pids.c
+index 940d2e8db776e..138059eb730d5 100644
+--- a/kernel/cgroup/pids.c
++++ b/kernel/cgroup/pids.c
+@@ -1,3 +1,4 @@
++// SPDX-License-Identifier: GPL-2.0-only
+ /*
+  * Process number limiting controller for cgroups.
+  *
+@@ -25,10 +26,6 @@
+  * a superset of parent/child/pids.current.
+  *
+  * Copyright (C) 2015 Aleksa Sarai <cyphar@cyphar.com>
+- *
+- * This file is subject to the terms and conditions of version 2 of the GNU
+- * General Public License.  See the file COPYING in the main directory of the
+- * Linux distribution for more details.
+  */
+ 
+ #include <linux/kernel.h>
+diff --git a/kernel/cgroup/rdma.c b/kernel/cgroup/rdma.c
+index d3bbb757ee49c..d0890012470b2 100644
+--- a/kernel/cgroup/rdma.c
++++ b/kernel/cgroup/rdma.c
+@@ -1,3 +1,4 @@
++// SPDX-License-Identifier: GPL-2.0-only
+ /*
+  * RDMA resource limiting controller for cgroups.
+  *
+@@ -5,10 +6,6 @@
+  * additional RDMA resources after a certain limit is reached.
+  *
+  * Copyright (C) 2016 Parav Pandit <pandit.parav@gmail.com>
+- *
+- * This file is subject to the terms and conditions of version 2 of the GNU
+- * General Public License. See the file COPYING in the main directory of the
+- * Linux distribution for more details.
+  */
+ 
+ #include <linux/bitops.h>

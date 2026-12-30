@@ -1,0 +1,53 @@
+From 08cdb019946e7606e72f4af87db896f9b2575d75 Mon Sep 17 00:00:00 2001
+From: Wei Yang <richard.weiyang@gmail.com>
+Date: Fri, 26 Oct 2018 15:07:55 -0700
+Subject: [PATCH 241/779] UPSTREAM: mm: remove unnecessary local variable addr
+ in __get_user_pages_fast()
+
+The local variable `addr' in __get_user_pages_fast() is just a shadow of
+`start'.  Since `start' never changes after assignment to `addr', it is
+fine to replace `start' with it.
+
+Also the meaning of [start, end] is more obvious than [addr, end] when
+passed to gup_pgd_range().
+
+Link: http://lkml.kernel.org/r/20180925021448.20265-1-richard.weiyang@gmail.com
+Change-Id: I27ca118e74c4ea6daa9e5ba0a86cf86a87327bc9
+Signed-off-by: Wei Yang <richard.weiyang@gmail.com>
+Reviewed-by: Andrew Morton <akpm@linux-foundation.org>
+Signed-off-by: Andrew Morton <akpm@linux-foundation.org>
+Signed-off-by: Linus Torvalds <torvalds@linux-foundation.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 808615af3717f69fd43b9a435e2b151119b36dfe]
+[op9r-kernel: prerequisite of LineageOS commit df9ad958d826]
+---
+ mm/gup.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/mm/gup.c b/mm/gup.c
+index 3335e91d61bdf..6761e0bbb49a4 100644
+--- a/mm/gup.c
++++ b/mm/gup.c
+@@ -1829,12 +1829,11 @@ bool gup_fast_permitted(unsigned long start, int nr_pages, int write)
+ int __get_user_pages_fast(unsigned long start, int nr_pages, int write,
+ 			  struct page **pages)
+ {
+-	unsigned long addr, len, end;
++	unsigned long len, end;
+ 	unsigned long flags;
+ 	int nr = 0;
+ 
+ 	start &= PAGE_MASK;
+-	addr = start;
+ 	len = (unsigned long) nr_pages << PAGE_SHIFT;
+ 	end = start + len;
+ 
+@@ -1862,7 +1861,7 @@ int __get_user_pages_fast(unsigned long start, int nr_pages, int write,
+ 
+ 	if (gup_fast_permitted(start, nr_pages, write)) {
+ 		local_irq_save(flags);
+-		gup_pgd_range(addr, end, write, pages, &nr);
++		gup_pgd_range(start, end, write, pages, &nr);
+ 		local_irq_restore(flags);
+ 	}
+ 

@@ -1,0 +1,49 @@
+From b5ed9b1b4c1087e7fa4927548cd53b64a8c8927a Mon Sep 17 00:00:00 2001
+From: Andrey Ignatov <rdna@fb.com>
+Date: Tue, 12 Mar 2019 09:27:09 -0700
+Subject: [PATCH 257/779] UPSTREAM: bpf: Add base proto function for cgroup-bpf
+ programs
+
+Currently kernel/bpf/cgroup.c contains only one program type and one
+proto function cgroup_dev_func_proto(). It'd be useful to have base
+proto function that can be reused for new cgroup-bpf program types
+coming soon.
+
+Introduce cgroup_base_func_proto().
+
+Change-Id: Id6f272a0a343dc569a08a12b2e39d3c651eaf9ef
+Signed-off-by: Andrey Ignatov <rdna@fb.com>
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 283d9a6115aa1c69835268cf1972c52585248dd6]
+[op9r-kernel: prerequisite of LineageOS commit 85afe91572cf]
+---
+ kernel/bpf/cgroup.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/kernel/bpf/cgroup.c b/kernel/bpf/cgroup.c
+index aead39131fdcc..1a8b922d8fe49 100644
+--- a/kernel/bpf/cgroup.c
++++ b/kernel/bpf/cgroup.c
+@@ -665,7 +665,7 @@ int __cgroup_bpf_check_dev_permission(short dev_type, u32 major, u32 minor,
+ EXPORT_SYMBOL(__cgroup_bpf_check_dev_permission);
+ 
+ static const struct bpf_func_proto *
+-cgroup_dev_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
++cgroup_base_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
+ {
+ 	switch (func_id) {
+ 	case BPF_FUNC_map_lookup_elem:
+@@ -689,6 +689,12 @@ cgroup_dev_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
+ 	}
+ }
+ 
++static const struct bpf_func_proto *
++cgroup_dev_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
++{
++	return cgroup_base_func_proto(func_id, prog);
++}
++
+ static bool cgroup_dev_is_valid_access(int off, int size,
+ 				       enum bpf_access_type type,
+ 				       const struct bpf_prog *prog,

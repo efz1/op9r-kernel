@@ -1,0 +1,40 @@
+From 02560220f24d7cf1ce69db46f3121318c0d30b74 Mon Sep 17 00:00:00 2001
+From: Abdurrahman Hussain <abdurrahman@nexthop.ai>
+Date: Wed, 5 Aug 2026 13:31:00 -0700
+Subject: [PATCH 660/779] of: fix out-of-bounds read in of_alias_scan() stem
+ parser
+
+commit 5bb01c657ff9fc807c2c592ca18af34c4fc3bc6f upstream.
+
+The stem parser tests isdigit(*(end - 1)) before checking end > start
+and so reads one byte before the property name when the name is empty
+or all digits. Check the bound first.
+
+Fixes: 611cad720148 ("dt: add of_alias_scan and of_alias_get_id")
+Cc: stable@vger.kernel.org
+Assisted-by: Claude:claude-fable-5 [Claude Code]
+Signed-off-by: Abdurrahman Hussain <abdurrahman@nexthop.ai>
+Reviewed-by: Geert Uytterhoeven <geert+renesas@glider.be>
+Link: https://patch.msgid.link/20260805-nh-of-alias-overlay-v6-1-74f21d440819@nexthop.ai
+Signed-off-by: Rob Herring (Arm) <robh@kernel.org>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 4ca2be1efb3de640d21cd45955b0d6a943b196cb]
+---
+ drivers/of/base.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/of/base.c b/drivers/of/base.c
+index 5197e50c97352..79b3585693a81 100644
+--- a/drivers/of/base.c
++++ b/drivers/of/base.c
+@@ -1950,7 +1950,7 @@ void of_alias_scan(void * (*dt_alloc)(u64 size, u64 align))
+ 
+ 		/* walk the alias backwards to extract the id and work out
+ 		 * the 'stem' string */
+-		while (isdigit(*(end-1)) && end > start)
++		while (end > start && isdigit(*(end - 1)))
+ 			end--;
+ 		len = end - start;
+ 

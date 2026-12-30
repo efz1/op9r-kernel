@@ -1,0 +1,56 @@
+From 9f864b8ceb3ae22591b114f48bf0a22f99c7a048 Mon Sep 17 00:00:00 2001
+From: Nisarg Sheth <nsheth@qti.qualcomm.com>
+Date: Tue, 23 Dec 2025 16:36:33 +0530
+Subject: [PATCH 406/779] kgsl: Add buffer overflow check for perfcounter
+ dynamic list
+
+Add buffer overflow check to ensure dynamic list updates do not
+exceed allocated buffer size, returning an error if overflow
+would occur.
+
+Change-Id: I1d106bda6b3a6c7b32fb268748c11276ace3aa68
+Signed-off-by: Gaurav Singh <gauravsi@qti.qualcomm.com>
+Signed-off-by: Nisarg Sheth <nsheth@qti.qualcomm.com>
+Signed-off-by: Sai Krishna Kota <saikota@qti.qualcomm.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 5ec500f71729ac5ad7c5c399fc22a19751f92337]
+---
+ drivers/gpu/msm/adreno_a6xx.c | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/msm/adreno_a6xx.c b/drivers/gpu/msm/adreno_a6xx.c
+index 5d0dd684788c1..4b26229932cda 100644
+--- a/drivers/gpu/msm/adreno_a6xx.c
++++ b/drivers/gpu/msm/adreno_a6xx.c
+@@ -2659,6 +2659,8 @@ static int a6xx_perfcounter_update(struct adreno_device *adreno_dev,
+ 	struct cpu_gpu_lock *lock = ptr;
+ 	u32 *data = ptr + sizeof(*lock);
+ 	int i, offset = 0;
++	/* No of pairs to add: <reg,val> */
++	u32 pending_pairs = adreno_is_a612(adreno_dev) ? 2 : 1;
+ 
+ 	if (cpu_gpu_lock(lock)) {
+ 		cpu_gpu_unlock(lock);
+@@ -2679,6 +2681,13 @@ static int a6xx_perfcounter_update(struct adreno_device *adreno_dev,
+ 		offset += 2;
+ 	}
+ 
++	/* Ensure there is enough space in the reglist buffer for new pairs */
++	if ((offset + (pending_pairs * 2)) >=
++		(adreno_dev->pwrup_reglist.size / sizeof(u32))) {
++		cpu_gpu_unlock(lock);
++		return -ENOSPC;
++	}
++
+ 	/*
+ 	 * For a612 targets A6XX_RBBM_PERFCTR_CNTL needs to be the last entry,
+ 	 * so overwrite the existing A6XX_RBBM_PERFCNTL_CTRL and add it back to
+@@ -2688,7 +2697,7 @@ static int a6xx_perfcounter_update(struct adreno_device *adreno_dev,
+ 		data[offset - 2] = reg->select;
+ 		data[offset - 1] = reg->countable;
+ 
+-		data[offset] = A6XX_RBBM_PERFCTR_CNTL,
++		data[offset] = A6XX_RBBM_PERFCTR_CNTL;
+ 		data[offset + 1] = 1;
+ 	} else {
+ 		data[offset] = reg->select;

@@ -1,0 +1,64 @@
+From 92cce96972a777a376b26e4b6d83613ba6e46e99 Mon Sep 17 00:00:00 2001
+From: Stephen Smalley <sds@tycho.nsa.gov>
+Date: Wed, 4 Sep 2019 10:32:48 -0400
+Subject: [PATCH 358/779] UPSTREAM: selinux: fix residual uses of
+ current_security() for the SELinux blob
+
+We need to use selinux_cred() to fetch the SELinux cred blob instead
+of directly using current->security or current_security().  There
+were a couple of lingering uses of current_security() in the SELinux code
+that were apparently missed during the earlier conversions. IIUC, this
+would only manifest as a bug if multiple security modules including
+SELinux are enabled and SELinux is not first in the lsm order. After
+this change, there appear to be no other users of current_security()
+in-tree; perhaps we should remove it altogether.
+
+Fixes: bbd3662a8348 ("Infrastructure management of the cred security blob")
+Change-Id: If577dcb56fbb5d29bc87bee3227717b9095e185a
+Signed-off-by: Stephen Smalley <sds@tycho.nsa.gov>
+Acked-by: Casey Schaufler <casey@schaufler-ca.com>
+Reviewed-by: James Morris <jamorris@linux.microsoft.com>
+Signed-off-by: Paul Moore <paul@paul-moore.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 95e9ad4177bdc77eef7a13764398bcf961f864b2]
+[op9r-kernel: prerequisite of LineageOS commit 767086f9593b]
+---
+ security/selinux/include/objsec.h | 20 ++++++++++----------
+ 1 file changed, 10 insertions(+), 10 deletions(-)
+
+diff --git a/security/selinux/include/objsec.h b/security/selinux/include/objsec.h
+index e6d71b78e5ee4..b6fbf26423083 100644
+--- a/security/selinux/include/objsec.h
++++ b/security/selinux/include/objsec.h
+@@ -38,16 +38,6 @@ struct task_security_struct {
+ 	u32 sockcreate_sid;	/* fscreate SID */
+ };
+ 
+-/*
+- * get the subjective security ID of the current task
+- */
+-static inline u32 current_sid(void)
+-{
+-	const struct task_security_struct *tsec = current_security();
+-
+-	return tsec->sid;
+-}
+-
+ enum label_initialized {
+ 	LABEL_INVALID,		/* invalid or not initialized */
+ 	LABEL_INITIALIZED,	/* initialized */
+@@ -178,4 +168,14 @@ static inline struct inode_security_struct *selinux_inode(
+ 	return inode->i_security;
+ }
+ 
++/*
++ * get the subjective security ID of the current task
++ */
++static inline u32 current_sid(void)
++{
++	const struct task_security_struct *tsec = selinux_cred(current_cred());
++
++	return tsec->sid;
++}
++
+ #endif /* _SELINUX_OBJSEC_H_ */

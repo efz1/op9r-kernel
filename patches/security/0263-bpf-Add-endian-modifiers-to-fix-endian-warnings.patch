@@ -1,0 +1,60 @@
+From 14b0c06680b5202b324d05c983df5875f10e2c1f Mon Sep 17 00:00:00 2001
+From: Ben Dooks <ben.dooks@sifive.com>
+Date: Thu, 14 Jul 2022 11:51:01 +0100
+Subject: [PATCH 263/779] bpf: Add endian modifiers to fix endian warnings
+
+[ Upstream commit 96a233e600df351bcb06e3c20efe048855552926 ]
+
+A couple of the syscalls which load values (bpf_skb_load_helper_16() and
+bpf_skb_load_helper_32()) are using u16/u32 types which are triggering
+warnings as they are then converted from big-endian to CPU-endian. Fix
+these by making the types __be instead.
+
+Fixes the following sparse warnings:
+
+  net/core/filter.c:246:32: warning: cast to restricted __be16
+  net/core/filter.c:246:32: warning: cast to restricted __be16
+  net/core/filter.c:246:32: warning: cast to restricted __be16
+  net/core/filter.c:246:32: warning: cast to restricted __be16
+  net/core/filter.c:273:32: warning: cast to restricted __be32
+  net/core/filter.c:273:32: warning: cast to restricted __be32
+  net/core/filter.c:273:32: warning: cast to restricted __be32
+  net/core/filter.c:273:32: warning: cast to restricted __be32
+  net/core/filter.c:273:32: warning: cast to restricted __be32
+  net/core/filter.c:273:32: warning: cast to restricted __be32
+
+Signed-off-by: Ben Dooks <ben.dooks@sifive.com>
+Signed-off-by: Daniel Borkmann <daniel@iogearbox.net>
+Link: https://lore.kernel.org/bpf/20220714105101.297304-1-ben.dooks@sifive.com
+Stable-dep-of: d4bac0288a2b ("bpf: support SKF_NET_OFF and SKF_LL_OFF on skb frags")
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit ae8b537676adb323b768b603c624fe27578c461d]
+[op9r-kernel: prerequisite of LineageOS commit ca16566ddb5e]
+---
+ net/core/filter.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/net/core/filter.c b/net/core/filter.c
+index 9b07a1602cbe7..6c213cdbd6b11 100644
+--- a/net/core/filter.c
++++ b/net/core/filter.c
+@@ -200,7 +200,7 @@ BPF_CALL_2(bpf_skb_load_helper_8_no_cache, const struct sk_buff *, skb,
+ BPF_CALL_4(bpf_skb_load_helper_16, const struct sk_buff *, skb, const void *,
+ 	   data, int, headlen, int, offset)
+ {
+-	u16 tmp, *ptr;
++	__be16 tmp, *ptr;
+ 	const int len = sizeof(tmp);
+ 
+ 	if (offset >= 0) {
+@@ -227,7 +227,7 @@ BPF_CALL_2(bpf_skb_load_helper_16_no_cache, const struct sk_buff *, skb,
+ BPF_CALL_4(bpf_skb_load_helper_32, const struct sk_buff *, skb, const void *,
+ 	   data, int, headlen, int, offset)
+ {
+-	u32 tmp, *ptr;
++	__be32 tmp, *ptr;
+ 	const int len = sizeof(tmp);
+ 
+ 	if (likely(offset >= 0)) {

@@ -15,9 +15,10 @@ CLEAN_HOOK="$W/patches/clean_hook.sh"
 step() { printf '\n===== %s =====\n' "$*"; }
 cd_or_die() { cd "$1" || { echo "FATAL: cd $1 failed"; exit 1; }; }
 
-rm -rf "$W/work"; mkdir -p "$WK"
+rm -rf "$WK"; mkdir -p "$WK"   # only the export dir; keep $W/work (base, series2) intact
 step "1. pristine export of kernel/tropsi-stock @ $KERNEL_REF"
 git -C "$W/kernel/tropsi-stock" archive "$KERNEL_REF" | tar -x -C "$WK" || { echo "FATAL: export failed"; exit 1; }
+bash "$W/scripts/apply_security_patches.sh" "$WK" || { echo "FATAL: security patch series failed"; exit 1; }
 cd_or_die "$WK"
 
 step "2. clean_hook.sh FIRST (it removes drivers/kernelsu, so it must precede KSU wiring)"

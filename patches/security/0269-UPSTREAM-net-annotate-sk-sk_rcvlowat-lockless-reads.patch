@@ -1,0 +1,94 @@
+From a19ccabfed353d7fc799961b935681c8d701e551 Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Wed, 9 Oct 2019 15:32:35 -0700
+Subject: [PATCH 269/779] UPSTREAM: net: annotate sk->sk_rcvlowat lockless
+ reads
+
+sock_rcvlowat() or int_sk_rcvlowat() might be called without the socket
+lock for example from tcp_poll().
+
+Use READ_ONCE() to document the fact that other cpus might change
+sk->sk_rcvlowat under us and avoid KCSAN splats.
+
+Use WRITE_ONCE() on write sides too.
+
+Change-Id: I66e6e45fa10f74bf751d3696354be3d71cc910aa
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Signed-off-by: Jakub Kicinski <jakub.kicinski@netronome.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 8040ef74606a65bb796f205be503a64fc5ce4a08]
+---
+ include/net/sock.h  | 4 +++-
+ net/core/filter.c   | 2 +-
+ net/core/sock.c     | 2 +-
+ net/ipv4/tcp.c      | 2 +-
+ net/sched/em_meta.c | 2 +-
+ 5 files changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/include/net/sock.h b/include/net/sock.h
+index c4c41159e3bd1..f1c500e6348f0 100755
+--- a/include/net/sock.h
++++ b/include/net/sock.h
+@@ -2309,7 +2309,9 @@ static inline long sock_sndtimeo(const struct sock *sk, bool noblock)
+ 
+ static inline int sock_rcvlowat(const struct sock *sk, int waitall, int len)
+ {
+-	return (waitall ? len : min_t(int, sk->sk_rcvlowat, len)) ? : 1;
++	int v = waitall ? len : min_t(int, READ_ONCE(sk->sk_rcvlowat), len);
++
++	return v ?: 1;
+ }
+ 
+ /* Alas, with timeout socket operations are not restartable.
+diff --git a/net/core/filter.c b/net/core/filter.c
+index 565c4398c4500..25afe7ace6cb8 100644
+--- a/net/core/filter.c
++++ b/net/core/filter.c
+@@ -3946,7 +3946,7 @@ BPF_CALL_5(bpf_setsockopt, struct bpf_sock_ops_kern *, bpf_sock,
+ 		case SO_RCVLOWAT:
+ 			if (val < 0)
+ 				val = INT_MAX;
+-			sk->sk_rcvlowat = val ? : 1;
++			WRITE_ONCE(sk->sk_rcvlowat, val ? : 1);
+ 			break;
+ 		case SO_MARK:
+ 			if (sk->sk_mark != val) {
+diff --git a/net/core/sock.c b/net/core/sock.c
+index e904cb47f6d3b..b14d178361cfc 100644
+--- a/net/core/sock.c
++++ b/net/core/sock.c
+@@ -870,7 +870,7 @@ int sock_setsockopt(struct socket *sock, int level, int optname,
+ 		if (sock->ops->set_rcvlowat)
+ 			ret = sock->ops->set_rcvlowat(sk, val);
+ 		else
+-			sk->sk_rcvlowat = val ? : 1;
++			WRITE_ONCE(sk->sk_rcvlowat, val ? : 1);
+ 		break;
+ 
+ 	case SO_RCVTIMEO:
+diff --git a/net/ipv4/tcp.c b/net/ipv4/tcp.c
+index e2fee156a44f4..6ebaa8990d85d 100755
+--- a/net/ipv4/tcp.c
++++ b/net/ipv4/tcp.c
+@@ -1740,7 +1740,7 @@ int tcp_set_rcvlowat(struct sock *sk, int val)
+ 	else
+ 		cap = sock_net(sk)->ipv4.sysctl_tcp_rmem[2] >> 1;
+ 	val = min(val, cap);
+-	sk->sk_rcvlowat = val ? : 1;
++	WRITE_ONCE(sk->sk_rcvlowat, val ? : 1);
+ 
+ 	/* Check if we need to signal EPOLLIN right now */
+ 	tcp_data_ready(sk);
+diff --git a/net/sched/em_meta.c b/net/sched/em_meta.c
+index e36fa9272259f..30790b22bd7e5 100644
+--- a/net/sched/em_meta.c
++++ b/net/sched/em_meta.c
+@@ -558,7 +558,7 @@ META_COLLECTOR(int_sk_rcvlowat)
+ 		*err = -1;
+ 		return;
+ 	}
+-	dst->value = sk->sk_rcvlowat;
++	dst->value = READ_ONCE(sk->sk_rcvlowat);
+ }
+ 
+ META_COLLECTOR(int_sk_rcvtimeo)

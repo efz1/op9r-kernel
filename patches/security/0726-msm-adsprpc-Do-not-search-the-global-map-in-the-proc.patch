@@ -1,0 +1,39 @@
+From ae800c88d895aec87411cc562b1fc61ae86c8a96 Mon Sep 17 00:00:00 2001
+From: Santosh Sakore <quic_ssakore@quicinc.com>
+Date: Fri, 13 Dec 2024 14:09:33 +0530
+Subject: [PATCH 726/779] msm: adsprpc: Do not search the global map in the
+ process-specific list
+
+If a user makes the ioctl call for the fastrpc_internal_mmap with the
+global map flag, fd, and va corresponding to some map already present
+in the process-specific list, then this map present in the process-
+specific list could be added to the global list. Because global maps
+are also searched in the process-specific list. If a map gets removed
+from the global list and another concurrent thread is using the same
+map for a process-specific use case, it could lead to a use-after-free.
+Avoid searching the global map in the process-specific list.
+
+Change-Id: I68c8bda0dd53b74ef44586c3243898d3eb9db889
+Acked-by: Abhishek Singh <abhishes@qti.qualcomm.com>
+Signed-off-by: Santosh Sakore <quic_ssakore@quicinc.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit c843669fcb2766fd1340820f5a4469f82d5643d0]
+---
+ drivers/char/adsprpc.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/char/adsprpc.c b/drivers/char/adsprpc.c
+index 7c80cabf66da9..ce6003f2df203 100755
+--- a/drivers/char/adsprpc.c
++++ b/drivers/char/adsprpc.c
+@@ -762,6 +762,10 @@ static int fastrpc_mmap_find(struct fastrpc_file *fl, int fd,
+ 	if ((va + len) < va)
+ 		return -EOVERFLOW;
+ 
++	if ((mflags == ADSP_MMAP_HEAP_ADDR) ||
++		(mflags == ADSP_MMAP_REMOTE_HEAP_ADDR))
++		return -EFAULT;
++
+ 	hlist_for_each_entry_safe(map, n, &fl->maps, hn) {
+ 		if (va >= map->va &&
+ 			va + len <= map->va + map->len &&

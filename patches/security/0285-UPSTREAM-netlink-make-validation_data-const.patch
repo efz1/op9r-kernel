@@ -1,0 +1,56 @@
+From 561e2b4fb70a7a74d6d69ff82c1488f2bfab59ea Mon Sep 17 00:00:00 2001
+From: Johannes Berg <johannes.berg@intel.com>
+Date: Wed, 26 Sep 2018 11:15:31 +0200
+Subject: [PATCH 285/779] UPSTREAM: netlink: make validation_data const
+
+The validation data is only used within the policy that
+should usually already be const, and isn't changed in any
+code that uses it. Therefore, make the validation_data
+pointer const.
+
+While at it, remove the duplicate variable in the bitfield
+validation that I'd otherwise have to change to const.
+
+Reviewed-by: David Ahern <dsahern@gmail.com>
+Change-Id: Icc66eaf63bf37534a15d0eb5449a9b571ab04981
+Signed-off-by: Johannes Berg <johannes.berg@intel.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit c82e12787ae10167f209ba1da5935c62d4bbe183]
+---
+ include/net/netlink.h | 2 +-
+ lib/nlattr.c          | 5 ++---
+ 2 files changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/include/net/netlink.h b/include/net/netlink.h
+index 721556515f0ee..6ce3e9bbf2906 100644
+--- a/include/net/netlink.h
++++ b/include/net/netlink.h
+@@ -239,7 +239,7 @@ enum {
+ struct nla_policy {
+ 	u16		type;
+ 	u16		len;
+-	void            *validation_data;
++	const void     *validation_data;
+ };
+ 
+ #define NLA_POLICY_EXACT_LEN(_len)	{ .type = NLA_EXACT_LEN, .len = _len }
+diff --git a/lib/nlattr.c b/lib/nlattr.c
+index bb6fe5ed4ecf5..1e4745f9675f1 100644
+--- a/lib/nlattr.c
++++ b/lib/nlattr.c
+@@ -45,12 +45,11 @@ static const u8 nla_attr_minlen[NLA_TYPE_MAX+1] = {
+ };
+ 
+ static int validate_nla_bitfield32(const struct nlattr *nla,
+-				   u32 *valid_flags_allowed)
++				   const u32 *valid_flags_mask)
+ {
+ 	const struct nla_bitfield32 *bf = nla_data(nla);
+-	u32 *valid_flags_mask = valid_flags_allowed;
+ 
+-	if (!valid_flags_allowed)
++	if (!valid_flags_mask)
+ 		return -EINVAL;
+ 
+ 	/*disallow invalid bit selector */

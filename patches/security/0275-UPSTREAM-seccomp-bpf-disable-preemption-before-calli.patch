@@ -1,0 +1,39 @@
+From 94917fdd49f8ff2d9f1bb06bf19161f02dd302ce Mon Sep 17 00:00:00 2001
+From: Alexei Starovoitov <ast@kernel.org>
+Date: Thu, 21 Feb 2019 10:40:14 -0800
+Subject: [PATCH 275/779] UPSTREAM: seccomp, bpf: disable preemption before
+ calling into bpf prog
+
+All BPF programs must be called with preemption disabled.
+
+Fixes: 568f196756ad ("bpf: check that BPF programs run with preemption disabled")
+Reported-by: syzbot+8bf19ee2aa580de7a2a7@syzkaller.appspotmail.com
+Change-Id: Ia5fa93009d0e31261eab2890b435730f4e310c6a
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+Signed-off-by: Daniel Borkmann <daniel@iogearbox.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 8f6a537fc2edfae01a738bf0906b7280749113fa]
+---
+ kernel/seccomp.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/kernel/seccomp.c b/kernel/seccomp.c
+index 56e69203b6588..c6c8436884ccd 100644
+--- a/kernel/seccomp.c
++++ b/kernel/seccomp.c
+@@ -207,6 +207,7 @@ static u32 seccomp_run_filters(const struct seccomp_data *sd,
+ 	 * All filters in the list are evaluated and the lowest BPF return
+ 	 * value always takes priority (ignoring the DATA).
+ 	 */
++	preempt_disable();
+ 	for (; f; f = f->prev) {
+ 		u32 cur_ret = BPF_PROG_RUN(f->prog, sd);
+ 
+@@ -215,6 +216,7 @@ static u32 seccomp_run_filters(const struct seccomp_data *sd,
+ 			*match = f;
+ 		}
+ 	}
++	preempt_enable();
+ 	return ret;
+ }
+ #endif /* CONFIG_SECCOMP_FILTER */

@@ -1,0 +1,40 @@
+From 01430ab213bbdaf80f738f669f9ddfcb03ca2303 Mon Sep 17 00:00:00 2001
+From: Baokun Li <libaokun1@huawei.com>
+Date: Thu, 4 Jan 2024 22:20:34 +0800
+Subject: [PATCH 733/779] ext4: do not trim the group with corrupted block
+ bitmap
+
+[ Upstream commit 172202152a125955367393956acf5f4ffd092e0d ]
+
+Otherwise operating on an incorrupted block bitmap can lead to all sorts
+of unknown problems.
+
+Signed-off-by: Baokun Li <libaokun1@huawei.com>
+Reviewed-by: Jan Kara <jack@suse.cz>
+Link: https://lore.kernel.org/r/20240104142040.2835097-3-libaokun1@huawei.com
+Signed-off-by: Theodore Ts'o <tytso@mit.edu>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+
+This tree still has the monolithic ext4_trim_all_free() loop, so the corrupt-bitmap check goes
+right after ext4_lock_group() there instead of in a separate ext4_try_to_trim_range().
+
+[op9r-kernel: hand-port of LineageOS android_kernel_oneplus_sm8250 commit cac7c9fcd15e92184c8e621b1f33d97d99505366]
+---
+ fs/ext4/mballoc.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/fs/ext4/mballoc.c b/fs/ext4/mballoc.c
+index a2e152877205a..28cc173077a59 100644
+--- a/fs/ext4/mballoc.c
++++ b/fs/ext4/mballoc.c
+@@ -5212,6 +5212,10 @@ ext4_trim_all_free(struct super_block *sb, ext4_group_t group,
+ 	bitmap = e4b.bd_bitmap;
+ 
+ 	ext4_lock_group(sb, group);
++	if (unlikely(EXT4_MB_GRP_BBITMAP_CORRUPT(e4b.bd_info))) {
++		ret = -EFSBADCRC;
++		goto out;
++	}
+ 	if (EXT4_MB_GRP_WAS_TRIMMED(e4b.bd_info) &&
+ 	    minblocks >= atomic_read(&EXT4_SB(sb)->s_last_trim_minblks))
+ 		goto out;

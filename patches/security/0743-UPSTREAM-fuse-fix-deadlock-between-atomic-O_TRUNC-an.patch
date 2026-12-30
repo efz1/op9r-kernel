@@ -1,0 +1,132 @@
+From d83231d972d3e85bca467699c03c090613fc5316 Mon Sep 17 00:00:00 2001
+From: Miklos Szeredi <mszeredi@redhat.com>
+Date: Fri, 22 Apr 2022 15:48:53 +0200
+Subject: [PATCH 743/779] UPSTREAM: fuse: fix deadlock between atomic O_TRUNC
+ and page invalidation
+
+commit 2fdbb8dd01556e1501132b5ad3826e8f71e24a8b upstream.
+
+fuse_finish_open() will be called with FUSE_NOWRITE set in case of atomic
+O_TRUNC open(), so commit 76224355db75 ("fuse: truncate pagecache on
+atomic_o_trunc") replaced invalidate_inode_pages2() by truncate_pagecache()
+in such a case to avoid the A-A deadlock. However, we found another A-B-B-A
+deadlock related to the case above, which will cause the xfstests
+generic/464 testcase hung in our virtio-fs test environment.
+
+For example, consider two processes concurrently open one same file, one
+with O_TRUNC and another without O_TRUNC. The deadlock case is described
+below, if open(O_TRUNC) is already set_nowrite(acquired A), and is trying
+to lock a page (acquiring B), open() could have held the page lock
+(acquired B), and waiting on the page writeback (acquiring A). This would
+lead to deadlocks.
+
+open(O_TRUNC)
+----------------------------------------------------------------
+fuse_open_common
+  inode_lock            [C acquire]
+  fuse_set_nowrite      [A acquire]
+
+  fuse_finish_open
+    truncate_pagecache
+      lock_page         [B acquire]
+      truncate_inode_page
+      unlock_page       [B release]
+
+  fuse_release_nowrite  [A release]
+  inode_unlock          [C release]
+----------------------------------------------------------------
+
+open()
+----------------------------------------------------------------
+fuse_open_common
+  fuse_finish_open
+    invalidate_inode_pages2
+      lock_page         [B acquire]
+        fuse_launder_page
+          fuse_wait_on_page_writeback [A acquire & release]
+      unlock_page       [B release]
+----------------------------------------------------------------
+
+Besides this case, all calls of invalidate_inode_pages2() and
+invalidate_inode_pages2_range() in fuse code also can deadlock with
+open(O_TRUNC).
+
+Fix by moving the truncate_pagecache() call outside the nowrite protected
+region.  The nowrite protection is only for delayed writeback
+(writeback_cache) case, where inode lock does not protect against
+truncation racing with writes on the server.  Write syscalls racing with
+page cache truncation still get the inode lock protection.
+
+This patch also changes the order of filemap_invalidate_lock()
+vs. fuse_set_nowrite() in fuse_open_common().  This new order matches the
+order found in fuse_file_fallocate() and fuse_do_setattr().
+
+Reported-by: Jiachen Zhang <zhangjiachen.jaycee@bytedance.com>
+Tested-by: Jiachen Zhang <zhangjiachen.jaycee@bytedance.com>
+Fixes: e4648309b85a ("fuse: truncate pending writes on O_TRUNC")
+Cc: <stable@vger.kernel.org>
+Change-Id: I7e01c787503114b4cd671ef7283fb0a1143887a1
+Signed-off-by: Miklos Szeredi <mszeredi@redhat.com>
+Signed-off-by: Yang Bo <yb203166@antfin.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+
+Adapted: this tree's fuse_finish_open() never truncates the page cache for atomic O_TRUNC, so
+only the invalidate_inode_pages2() call is moved out from under the nowrite mode.
+
+[op9r-kernel: hand-port of LineageOS android_kernel_oneplus_sm8250 commit 8207a47d416c0609991beb8e91352d284aaf51da]
+---
+ fs/fuse/dir.c  |  2 ++
+ fs/fuse/file.c | 18 ++++++++++++++----
+ 2 files changed, 16 insertions(+), 4 deletions(-)
+
+diff --git a/fs/fuse/dir.c b/fs/fuse/dir.c
+index fe409c9d914dc..2b25c2bb5824d 100755
+--- a/fs/fuse/dir.c
++++ b/fs/fuse/dir.c
+@@ -531,6 +531,8 @@ static int fuse_create_open(struct inode *dir, struct dentry *entry,
+ 	} else {
+ 		file->private_data = ff;
+ 		fuse_finish_open(inode, file);
++		if (!(ff->open_flags & FOPEN_KEEP_CACHE))
++			invalidate_inode_pages2(inode->i_mapping);
+ 	}
+ #ifdef CONFIG_OPLUS_FEATURE_ACM
+ 	monitor_acm2(entry, NULL, args.in.h.opcode);
+diff --git a/fs/fuse/file.c b/fs/fuse/file.c
+index 5cbc83a2b47a5..9da7857429697 100755
+--- a/fs/fuse/file.c
++++ b/fs/fuse/file.c
+@@ -178,8 +178,6 @@ void fuse_finish_open(struct inode *inode, struct file *file)
+ 
+ 	if (ff->open_flags & FOPEN_DIRECT_IO)
+ 		file->f_op = &fuse_direct_io_file_operations;
+-	if (!(ff->open_flags & FOPEN_KEEP_CACHE))
+-		invalidate_inode_pages2(inode->i_mapping);
+ 	if (ff->open_flags & FOPEN_STREAM)
+ 		stream_open(inode, file);
+ 	else if (ff->open_flags & FOPEN_NONSEEKABLE)
+@@ -221,10 +219,22 @@ int fuse_open_common(struct inode *inode, struct file *file, bool isdir)
+ 	if (!err)
+ 		fuse_finish_open(inode, file);
+ 
+-	if (is_wb_truncate) {
++	if (is_wb_truncate)
+ 		fuse_release_nowrite(inode);
+-		inode_unlock(inode);
++	if (!err) {
++		struct fuse_file *ff = file->private_data;
++
++		/*
++		 * Truncation and cache invalidation may need to wait for
++		 * page writeback, which is blocked while the inode is in
++		 * nowrite mode, so they must happen after
++		 * fuse_release_nowrite().
++		 */
++		if (!(ff->open_flags & FOPEN_KEEP_CACHE))
++			invalidate_inode_pages2(inode->i_mapping);
+ 	}
++	if (is_wb_truncate)
++		inode_unlock(inode);
+ 
+ 	return err;
+ }

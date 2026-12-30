@@ -1,0 +1,91 @@
+From b68e6e85c3a9e997e6f94f3b919b58ff8a18d976 Mon Sep 17 00:00:00 2001
+From: Alexis Bauvin <abauvin@scaleway.com>
+Date: Mon, 3 Dec 2018 10:54:38 +0100
+Subject: [PATCH 280/779] UPSTREAM: udp_tunnel: add config option to bind to a
+ device
+
+UDP tunnel sockets are always opened unbound to a specific device. This
+patch allow the socket to be bound on a custom device, which
+incidentally makes UDP tunnels VRF-aware if binding to an l3mdev.
+
+Change-Id: I84ad9567bb0d6921e452ce8a76067721e557cf4c
+Signed-off-by: Alexis Bauvin <abauvin@scaleway.com>
+Reviewed-by: Amine Kherbouche <akherbouche@scaleway.com>
+Tested-by: Amine Kherbouche <akherbouche@scaleway.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit d175425d929f83ea5fdefb89fa84ec4cdd3325b0]
+[op9r-kernel: prerequisite of LineageOS commit 53ab34a74f9b]
+---
+ include/net/udp_tunnel.h  |  1 +
+ net/ipv4/udp_tunnel.c     | 17 +++++++++++++++++
+ net/ipv6/ip6_udp_tunnel.c | 16 ++++++++++++++++
+ 3 files changed, 34 insertions(+)
+
+diff --git a/include/net/udp_tunnel.h b/include/net/udp_tunnel.h
+index 3fbe56430e3b3..7c13fbc5c5f32 100644
+--- a/include/net/udp_tunnel.h
++++ b/include/net/udp_tunnel.h
+@@ -30,6 +30,7 @@ struct udp_port_cfg {
+ 
+ 	__be16			local_udp_port;
+ 	__be16			peer_udp_port;
++	int			bind_ifindex;
+ 	unsigned int		use_udp_checksums:1,
+ 				use_udp6_tx_checksums:1,
+ 				use_udp6_rx_checksums:1,
+diff --git a/net/ipv4/udp_tunnel.c b/net/ipv4/udp_tunnel.c
+index 6539ff15e9a34..b7a8d355ff57a 100644
+--- a/net/ipv4/udp_tunnel.c
++++ b/net/ipv4/udp_tunnel.c
+@@ -20,6 +20,23 @@ int udp_sock_create4(struct net *net, struct udp_port_cfg *cfg,
+ 	if (err < 0)
+ 		goto error;
+ 
++	if (cfg->bind_ifindex) {
++		struct net_device *dev;
++
++		dev = dev_get_by_index(net, cfg->bind_ifindex);
++		if (!dev) {
++			err = -ENODEV;
++			goto error;
++		}
++
++		err = kernel_setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE,
++					dev->name, strlen(dev->name) + 1);
++		dev_put(dev);
++
++		if (err < 0)
++			goto error;
++	}
++
+ 	udp_addr.sin_family = AF_INET;
+ 	udp_addr.sin_addr = cfg->local_ip;
+ 	udp_addr.sin_port = cfg->local_udp_port;
+diff --git a/net/ipv6/ip6_udp_tunnel.c b/net/ipv6/ip6_udp_tunnel.c
+index caad40d6e74d5..ad1a9ccd4b44a 100644
+--- a/net/ipv6/ip6_udp_tunnel.c
++++ b/net/ipv6/ip6_udp_tunnel.c
+@@ -31,6 +31,22 @@ int udp_sock_create6(struct net *net, struct udp_port_cfg *cfg,
+ 		if (err < 0)
+ 			goto error;
+ 	}
++	if (cfg->bind_ifindex) {
++		struct net_device *dev;
++
++		dev = dev_get_by_index(net, cfg->bind_ifindex);
++		if (!dev) {
++			err = -ENODEV;
++			goto error;
++		}
++
++		err = kernel_setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE,
++					dev->name, strlen(dev->name) + 1);
++		dev_put(dev);
++
++		if (err < 0)
++			goto error;
++	}
+ 
+ 	udp6_addr.sin6_family = AF_INET6;
+ 	memcpy(&udp6_addr.sin6_addr, &cfg->local_ip6,

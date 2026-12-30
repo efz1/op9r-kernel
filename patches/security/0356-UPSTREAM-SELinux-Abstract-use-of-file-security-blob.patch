@@ -1,0 +1,119 @@
+From 9cfbdebb87366d2e0bb6abab759a0f18ae6f9c63 Mon Sep 17 00:00:00 2001
+From: Casey Schaufler <casey@schaufler-ca.com>
+Date: Fri, 21 Sep 2018 17:22:32 -0700
+Subject: [PATCH 356/779] UPSTREAM: SELinux: Abstract use of file security blob
+
+Don't use the file->f_security pointer directly.
+Provide a helper function that provides the security blob pointer.
+
+Change-Id: I05c39f03e97e385485610a5f77ca1e8c6926c7fe
+Signed-off-by: Casey Schaufler <casey@schaufler-ca.com>
+Reviewed-by: Kees Cook <keescook@chromium.org>
+Signed-off-by: Kees Cook <keescook@chromium.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 0022fb5db4de4734ea2729782c202597712a7c13]
+[op9r-kernel: prerequisite of LineageOS commit 767086f9593b]
+---
+ security/selinux/hooks.c          | 18 +++++++++---------
+ security/selinux/include/objsec.h |  5 +++++
+ 2 files changed, 14 insertions(+), 9 deletions(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 2d14b999f1095..602e2c0f66a92 100755
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -400,7 +400,7 @@ static int file_alloc_security(struct file *file)
+ 
+ static void file_free_security(struct file *file)
+ {
+-	struct file_security_struct *fsec = file->f_security;
++	struct file_security_struct *fsec = selinux_file(file);
+ 	file->f_security = NULL;
+ 	kmem_cache_free(file_security_cache, fsec);
+ }
+@@ -1923,7 +1923,7 @@ static int file_has_perm(const struct cred *cred,
+ 			 struct file *file,
+ 			 u32 av)
+ {
+-	struct file_security_struct *fsec = file->f_security;
++	struct file_security_struct *fsec = selinux_file(file);
+ 	struct inode *inode = file_inode(file);
+ 	struct common_audit_data ad;
+ 	u32 sid = cred_sid(cred);
+@@ -2263,7 +2263,7 @@ static int selinux_binder_transfer_file(const struct cred *from,
+ 					struct file *file)
+ {
+ 	u32 sid = cred_sid(to);
+-	struct file_security_struct *fsec = file->f_security;
++	struct file_security_struct *fsec = selinux_file(file);
+ 	struct dentry *dentry = file->f_path.dentry;
+ 	struct inode_security_struct *isec;
+ 	struct common_audit_data ad;
+@@ -3596,7 +3596,7 @@ static int selinux_revalidate_file_permission(struct file *file, int mask)
+ static int selinux_file_permission(struct file *file, int mask)
+ {
+ 	struct inode *inode = file_inode(file);
+-	struct file_security_struct *fsec = file->f_security;
++	struct file_security_struct *fsec = selinux_file(file);
+ 	struct inode_security_struct *isec;
+ 	u32 sid = current_sid();
+ 
+@@ -3631,7 +3631,7 @@ static int ioctl_has_perm(const struct cred *cred, struct file *file,
+ 		u32 requested, u16 cmd)
+ {
+ 	struct common_audit_data ad;
+-	struct file_security_struct *fsec = file->f_security;
++	struct file_security_struct *fsec = selinux_file(file);
+ 	struct inode *inode = file_inode(file);
+ 	struct inode_security_struct *isec;
+ 	struct lsm_ioctlop_audit ioctl;
+@@ -3883,7 +3883,7 @@ static void selinux_file_set_fowner(struct file *file)
+ {
+ 	struct file_security_struct *fsec;
+ 
+-	fsec = file->f_security;
++	fsec = selinux_file(file);
+ 	fsec->fown_sid = current_sid();
+ }
+ 
+@@ -3898,7 +3898,7 @@ static int selinux_file_send_sigiotask(struct task_struct *tsk,
+ 	/* struct fown_struct is never outside the context of a struct file */
+ 	file = container_of(fown, struct file, f_owner);
+ 
+-	fsec = file->f_security;
++	fsec = selinux_file(file);
+ 
+ 	if (!signum)
+ 		perm = signal_to_av(SIGIO); /* as per send_sigio_to_task */
+@@ -3922,7 +3922,7 @@ static int selinux_file_open(struct file *file)
+ 	struct file_security_struct *fsec;
+ 	struct inode_security_struct *isec;
+ 
+-	fsec = file->f_security;
++	fsec = selinux_file(file);
+ 	isec = inode_security(file_inode(file));
+ 	/*
+ 	 * Save inode label and policy sequence number
+@@ -4092,7 +4092,7 @@ static int selinux_kernel_module_from_file(struct file *file)
+ 	ad.type = LSM_AUDIT_DATA_FILE;
+ 	ad.u.file = file;
+ 
+-	fsec = file->f_security;
++	fsec = selinux_file(file);
+ 	if (sid != fsec->sid) {
+ 		rc = avc_has_perm(&selinux_state,
+ 				  sid, fsec->sid, SECCLASS_FD, FD__USE, &ad);
+diff --git a/security/selinux/include/objsec.h b/security/selinux/include/objsec.h
+index 7c02f60dc3c4a..44edbbe9cdbe1 100644
+--- a/security/selinux/include/objsec.h
++++ b/security/selinux/include/objsec.h
+@@ -167,4 +167,9 @@ static inline struct task_security_struct *selinux_cred(const struct cred *cred)
+ 	return cred->security;
+ }
+ 
++static inline struct file_security_struct *selinux_file(const struct file *file)
++{
++	return file->f_security;
++}
++
+ #endif /* _SELINUX_OBJSEC_H_ */

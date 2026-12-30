@@ -1,0 +1,41 @@
+From 43e2cc0992a264d26771397e73738f35ebc725ca Mon Sep 17 00:00:00 2001
+From: Pankaj Gupta <gpankaj@qti.qualcomm.com>
+Date: Tue, 19 Aug 2025 11:00:16 +0530
+Subject: [PATCH 405/779] kgsl: Avoid use after free in kgsl_destroy_ion()
+
+When deallocating dma-buf metadata in kgsl_destroy_ion, the priv_data
+pointer in the associated kgsl_mem_entry structure is not reset after
+kfree(). To avoid use after free, set entry->priv_data to NULL
+immediately after freeing metadata.
+
+Change-Id: Ia222d3a88666b7ee406f1508eb37a4eef766c83e
+Signed-off-by: Shiv Kumar <shikum@qti.qualcomm.com>
+Signed-off-by: Pankaj Gupta <gpankaj@qti.qualcomm.com>
+Signed-off-by: Sai Krishna Kota <saikota@qti.qualcomm.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit a063efda6e80ac1fdb6bb9435f322f1ee89d5057]
+---
+ drivers/gpu/msm/kgsl.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
+index 981bb15474324..ae977b558cb27 100755
+--- a/drivers/gpu/msm/kgsl.c
++++ b/drivers/gpu/msm/kgsl.c
+@@ -1,7 +1,7 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+ /*
+  * Copyright (c) 2008-2021, The Linux Foundation. All rights reserved.
+- * Copyright (c) 2022-2023, Qualcomm Innovation Center, Inc. All rights reserved.
++ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+  */
+ 
+ #include <uapi/linux/sched/types.h>
+@@ -318,6 +318,7 @@ static void kgsl_destroy_ion(struct kgsl_memdesc *memdesc)
+ 	 * doesn't try to free it again
+ 	 */
+ 	memdesc->sgt = NULL;
++	entry->priv_data = NULL;
+ }
+ 
+ static struct kgsl_memdesc_ops kgsl_dmabuf_ops = {

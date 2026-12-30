@@ -1,0 +1,177 @@
+From 164f7db80bcf91cefb58cb69029afd725508f5b9 Mon Sep 17 00:00:00 2001
+From: "Michael S. Tsirkin" <mst@redhat.com>
+Date: Wed, 7 Oct 2026 18:42:49 -0400
+Subject: [PATCH 717/779] ipv4: validate checksum_start before completing
+ checksum
+
+commit 6785011f8b16abf40b1e9d8b2e332232b3e68822 upstream.
+
+If a packet with bad checksum metadata gets into the ipv4 stack,
+skb_checksum_help can corrupt the network header and cause a bunch of
+mischief.
+
+This was discovered and reported by Paulos, and has been reporoduced
+by others independently since.
+
+We really shouldn't allow such packets in, but as a defence
+in depth measure, let's also check before we complete the checksum.
+
+A more complete validation at input is forthcoming, but needs more work.
+
+Cc: stable@vger.kernel.org
+Fixes: f43798c27684 ("tun: Allow GSO using virtio_net_hdr")
+Fixes: bfd5f4a3d605 ("packet: Add GSO/csum offload support.")
+Reported-by: Paulos Yibelo <habte.yibelo@gmail.com>
+Closes: https://lore.kernel.org/netdev/20260922030310.8684-2-habte.yibelo@gmail.com/
+Signed-off-by: Michael S. Tsirkin <mst@redhat.com>
+Reviewed-by: Willem de Bruijn <willemb@google.com>
+Link: https://patch.msgid.link/0a012b4923e189c4c593ef4f471e5ff0edbe9030.1791412497.git.mst@redhat.com
+Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+[uli: drop the net/bridge/netfilter/nf_conntrack_bridge.c hunk
+ (nf_br_ip_fragment does not exist in 4.19); in nfnetlink_queue.c there is no
+ nf_queue_checksum_help() helper, so the ipv4 validation is inlined directly at
+ the existing skb_checksum_help() call, keeping it inside the !gso &&
+ checksum_partial condition. xfrm_output.c keeps 4.19's structure, adding a
+ shared error label.]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 95654e212f53c138442292ef86d7eaa985c9ca56]
+---
+ include/net/ip.h                |  7 +++++++
+ net/ipv4/ip_output.c            | 10 +++++++---
+ net/netfilter/nfnetlink_queue.c | 14 +++++++++++---
+ net/netfilter/xt_CHECKSUM.c     |  6 +++++-
+ net/xfrm/xfrm_output.c          | 16 +++++++++++-----
+ 5 files changed, 41 insertions(+), 12 deletions(-)
+
+diff --git a/include/net/ip.h b/include/net/ip.h
+index 00f3e910e8f89..b65184e1eca00 100644
+--- a/include/net/ip.h
++++ b/include/net/ip.h
+@@ -67,6 +67,13 @@ static inline unsigned int ip_hdrlen(const struct sk_buff *skb)
+ 	return ip_hdr(skb)->ihl * 4;
+ }
+ 
++static inline int ip_check_csum_start(const struct sk_buff *skb)
++{
++	if (unlikely(skb->csum_start < skb->network_header + ip_hdrlen(skb)))
++		return -EINVAL;
++	return 0;
++}
++
+ struct ipcm_cookie {
+ 	struct sockcm_cookie	sockc;
+ 	__be32			addr;
+diff --git a/net/ipv4/ip_output.c b/net/ipv4/ip_output.c
+index 374fd77b8ccf2..e88cf862a3a25 100755
+--- a/net/ipv4/ip_output.c
++++ b/net/ipv4/ip_output.c
+@@ -594,9 +594,13 @@ int ip_do_fragment(struct net *net, struct sock *sk, struct sk_buff *skb,
+ 	int err = 0;
+ 
+ 	/* for offloaded checksums cleanup checksum before fragmentation */
+-	if (skb->ip_summed == CHECKSUM_PARTIAL &&
+-	    (err = skb_checksum_help(skb)))
+-		goto fail;
++	if (skb->ip_summed == CHECKSUM_PARTIAL) {
++		err = ip_check_csum_start(skb);
++		if (!err)
++			err = skb_checksum_help(skb);
++		if (err)
++			goto fail;
++	}
+ 
+ 	/*
+ 	 *	Point into the IP datagram header.
+diff --git a/net/netfilter/nfnetlink_queue.c b/net/netfilter/nfnetlink_queue.c
+index bbfc0c58640dc..b742e9b176b48 100644
+--- a/net/netfilter/nfnetlink_queue.c
++++ b/net/netfilter/nfnetlink_queue.c
+@@ -33,6 +33,7 @@
+ #include <linux/netfilter/nfnetlink_queue.h>
+ #include <linux/netfilter/nf_conntrack_common.h>
+ #include <linux/list.h>
++#include <net/ip.h>
+ #include <net/sock.h>
+ #include <net/tcp_states.h>
+ #include <net/netfilter/nf_queue.h>
+@@ -433,9 +434,16 @@ nfqnl_build_packet_message(struct net *net, struct nfqnl_instance *queue,
+ 
+ 	case NFQNL_COPY_PACKET:
+ 		if (!(queue->flags & NFQA_CFG_F_GSO) &&
+-		    entskb->ip_summed == CHECKSUM_PARTIAL &&
+-		    skb_checksum_help(entskb))
+-			return NULL;
++		    entskb->ip_summed == CHECKSUM_PARTIAL) {
++			if (entskb->protocol == htons(ETH_P_IP)) {
++				if (!pskb_network_may_pull(entskb,
++							   sizeof(struct iphdr)) ||
++				    ip_check_csum_start(entskb))
++					return NULL;
++			}
++			if (skb_checksum_help(entskb))
++				return NULL;
++		}
+ 
+ 		data_len = READ_ONCE(queue->copy_range);
+ 		if (data_len > entskb->len)
+diff --git a/net/netfilter/xt_CHECKSUM.c b/net/netfilter/xt_CHECKSUM.c
+index 6c7aa6a0a0d25..5508db7104908 100644
+--- a/net/netfilter/xt_CHECKSUM.c
++++ b/net/netfilter/xt_CHECKSUM.c
+@@ -18,6 +18,7 @@
+ 
+ #include <linux/netfilter_ipv4/ip_tables.h>
+ #include <linux/netfilter_ipv6/ip6_tables.h>
++#include <net/ip.h>
+ 
+ MODULE_LICENSE("GPL");
+ MODULE_AUTHOR("Michael S. Tsirkin <mst@redhat.com>");
+@@ -28,8 +29,11 @@ MODULE_ALIAS("ip6t_CHECKSUM");
+ static unsigned int
+ checksum_tg(struct sk_buff *skb, const struct xt_action_param *par)
+ {
+-	if (skb->ip_summed == CHECKSUM_PARTIAL && !skb_is_gso(skb))
++	if (skb->ip_summed == CHECKSUM_PARTIAL && !skb_is_gso(skb)) {
++		if (xt_family(par) == NFPROTO_IPV4 && ip_check_csum_start(skb))
++			return NF_DROP;
+ 		skb_checksum_help(skb);
++	}
+ 
+ 	return XT_CONTINUE;
+ }
+diff --git a/net/xfrm/xfrm_output.c b/net/xfrm/xfrm_output.c
+index c46162887b94f..a0bb4eeaf35a6 100644
+--- a/net/xfrm/xfrm_output.c
++++ b/net/xfrm/xfrm_output.c
+@@ -250,16 +250,22 @@ int xfrm_output(struct sock *sk, struct sk_buff *skb)
+ 	}
+ 
+ 	if (skb->ip_summed == CHECKSUM_PARTIAL) {
+-		err = skb_checksum_help(skb);
+-		if (err) {
+-			XFRM_INC_STATS(net, LINUX_MIB_XFRMOUTERROR);
+-			kfree_skb(skb);
+-			return err;
++		if (skb->protocol == htons(ETH_P_IP)) {
++			err = ip_check_csum_start(skb);
++			if (err)
++				goto error;
+ 		}
++		err = skb_checksum_help(skb);
++		if (err)
++			goto error;
+ 	}
+ 
+ out:
+ 	return xfrm_output2(net, sk, skb);
++error:
++	XFRM_INC_STATS(net, LINUX_MIB_XFRMOUTERROR);
++	kfree_skb(skb);
++	return err;
+ }
+ EXPORT_SYMBOL_GPL(xfrm_output);
+ 

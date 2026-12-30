@@ -1,0 +1,167 @@
+From 5e35857582dbf2f486d5f0dabe96e0396f2f97ad Mon Sep 17 00:00:00 2001
+From: Peter Xu <peterx@redhat.com>
+Date: Mon, 13 May 2019 17:16:41 -0700
+Subject: [PATCH 239/779] UPSTREAM: userfaultfd/sysctl: add
+ vm.unprivileged_userfaultfd
+
+Userfaultfd can be misued to make it easier to exploit existing
+use-after-free (and similar) bugs that might otherwise only make a
+short window or race condition available.  By using userfaultfd to
+stall a kernel thread, a malicious program can keep some state that it
+wrote, stable for an extended period, which it can then access using an
+existing exploit.  While it doesn't cause the exploit itself, and while
+it's not the only thing that can stall a kernel thread when accessing a
+memory location, it's one of the few that never needs privilege.
+
+We can add a flag, allowing userfaultfd to be restricted, so that in
+general it won't be useable by arbitrary user programs, but in
+environments that require userfaultfd it can be turned back on.
+
+Add a global sysctl knob "vm.unprivileged_userfaultfd" to control
+whether userfaultfd is allowed by unprivileged users.  When this is
+set to zero, only privileged users (root user, or users with the
+CAP_SYS_PTRACE capability) will be able to use the userfaultfd
+syscalls.
+
+Andrea said:
+
+: The only difference between the bpf sysctl and the userfaultfd sysctl
+: this way is that the bpf sysctl adds the CAP_SYS_ADMIN capability
+: requirement, while userfaultfd adds the CAP_SYS_PTRACE requirement,
+: because the userfaultfd monitor is more likely to need CAP_SYS_PTRACE
+: already if it's doing other kind of tracking on processes runtime, in
+: addition of userfaultfd.  In other words both syscalls works only for
+: root, when the two sysctl are opt-in set to 1.
+
+[dgilbert@redhat.com: changelog additions]
+[akpm@linux-foundation.org: documentation tweak, per Mike]
+Link: http://lkml.kernel.org/r/20190319030722.12441-2-peterx@redhat.com
+Change-Id: Iee5ab7cf04ec1b92b01d625f7e2d8a6308ee2fa0
+Signed-off-by: Peter Xu <peterx@redhat.com>
+Suggested-by: Andrea Arcangeli <aarcange@redhat.com>
+Suggested-by: Mike Rapoport <rppt@linux.ibm.com>
+Reviewed-by: Mike Rapoport <rppt@linux.ibm.com>
+Reviewed-by: Andrea Arcangeli <aarcange@redhat.com>
+Cc: Paolo Bonzini <pbonzini@redhat.com>
+Cc: Hugh Dickins <hughd@google.com>
+Cc: Luis Chamberlain <mcgrof@kernel.org>
+Cc: Maxime Coquelin <maxime.coquelin@redhat.com>
+Cc: Maya Gokhale <gokhale2@llnl.gov>
+Cc: Jerome Glisse <jglisse@redhat.com>
+Cc: Pavel Emelyanov <xemul@virtuozzo.com>
+Cc: Johannes Weiner <hannes@cmpxchg.org>
+Cc: Martin Cracauer <cracauer@cons.org>
+Cc: Denis Plotnikov <dplotnikov@virtuozzo.com>
+Cc: Marty McFadden <mcfadden8@llnl.gov>
+Cc: Mike Kravetz <mike.kravetz@oracle.com>
+Cc: Kees Cook <keescook@chromium.org>
+Cc: Mel Gorman <mgorman@suse.de>
+Cc: "Kirill A . Shutemov" <kirill@shutemov.name>
+Cc: "Dr . David Alan Gilbert" <dgilbert@redhat.com>
+Signed-off-by: Andrew Morton <akpm@linux-foundation.org>
+Signed-off-by: Linus Torvalds <torvalds@linux-foundation.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit df0ac3860adca69bc5d27c2901be3c0f283a5ee5]
+---
+ Documentation/sysctl/vm.txt   | 12 ++++++++++++
+ fs/userfaultfd.c              |  5 +++++
+ include/linux/userfaultfd_k.h |  2 ++
+ kernel/sysctl.c               | 12 ++++++++++++
+ 4 files changed, 31 insertions(+)
+
+diff --git a/Documentation/sysctl/vm.txt b/Documentation/sysctl/vm.txt
+index f7432c5dcd9b3..99c20b1efeb7f 100644
+--- a/Documentation/sysctl/vm.txt
++++ b/Documentation/sysctl/vm.txt
+@@ -64,6 +64,7 @@ Currently, these files are in /proc/sys/vm:
+ - stat_refresh
+ - numa_stat
+ - swappiness
++- unprivileged_userfaultfd
+ - user_reserve_kbytes
+ - vfs_cache_pressure
+ - watermark_boost_factor
+@@ -877,6 +878,17 @@ The default value is 60.
+ 
+ ==============================================================
+ 
++unprivileged_userfaultfd
++
++This flag controls whether unprivileged users can use the userfaultfd
++system calls.  Set this to 1 to allow unprivileged users to use the
++userfaultfd system calls, or set this to 0 to restrict userfaultfd to only
++privileged users (with SYS_CAP_PTRACE capability).
++
++The default value is 1.
++
++==============================================================
++
+ - user_reserve_kbytes
+ 
+ When overcommit_memory is set to 2, "never overcommit" mode, reserve
+diff --git a/fs/userfaultfd.c b/fs/userfaultfd.c
+index 330fb82542654..4636488819065 100644
+--- a/fs/userfaultfd.c
++++ b/fs/userfaultfd.c
+@@ -30,6 +30,8 @@
+ #include <linux/security.h>
+ #include <linux/hugetlb.h>
+ 
++int sysctl_unprivileged_userfaultfd __read_mostly = 1;
++
+ static struct kmem_cache *userfaultfd_ctx_cachep __read_mostly;
+ 
+ enum userfaultfd_state {
+@@ -1960,6 +1962,9 @@ SYSCALL_DEFINE1(userfaultfd, int, flags)
+ 	struct userfaultfd_ctx *ctx;
+ 	int fd;
+ 
++	if (!sysctl_unprivileged_userfaultfd && !capable(CAP_SYS_PTRACE))
++		return -EPERM;
++
+ 	BUG_ON(!current->mm);
+ 
+ 	/* Check the UFFD_* constants for consistency.  */
+diff --git a/include/linux/userfaultfd_k.h b/include/linux/userfaultfd_k.h
+index 37c9eba75c983..ac9d71e24b81a 100644
+--- a/include/linux/userfaultfd_k.h
++++ b/include/linux/userfaultfd_k.h
+@@ -28,6 +28,8 @@
+ #define UFFD_SHARED_FCNTL_FLAGS (O_CLOEXEC | O_NONBLOCK)
+ #define UFFD_FLAGS_SET (EFD_SHARED_FCNTL_FLAGS)
+ 
++extern int sysctl_unprivileged_userfaultfd;
++
+ extern vm_fault_t handle_userfault(struct vm_fault *vmf, unsigned long reason);
+ 
+ extern ssize_t mcopy_atomic(struct mm_struct *dst_mm, unsigned long dst_start,
+diff --git a/kernel/sysctl.c b/kernel/sysctl.c
+index 134a37b37ecda..90f1c8af1fdb8 100755
+--- a/kernel/sysctl.c
++++ b/kernel/sysctl.c
+@@ -68,6 +68,7 @@
+ #include <linux/bpf.h>
+ #include <linux/mount.h>
+ #include <linux/pipe_fs_i.h>
++#include <linux/userfaultfd_k.h>
+ 
+ #include <linux/uaccess.h>
+ #include <asm/processor.h>
+@@ -2377,6 +2378,17 @@ static struct ctl_table vm_table[] = {
+ 		.mode		= 0644,
+ 		.proc_handler	= proc_dointvec_minmax,
+ 	},
++#endif
++#ifdef CONFIG_USERFAULTFD
++	{
++		.procname	= "unprivileged_userfaultfd",
++		.data		= &sysctl_unprivileged_userfaultfd,
++		.maxlen		= sizeof(sysctl_unprivileged_userfaultfd),
++		.mode		= 0644,
++		.proc_handler	= proc_dointvec_minmax,
++		.extra1		= &zero,
++		.extra2		= &one,
++	},
+ #endif
+ 	{ }
+ };

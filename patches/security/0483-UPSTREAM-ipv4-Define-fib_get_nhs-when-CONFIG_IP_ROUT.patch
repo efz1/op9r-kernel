@@ -1,0 +1,61 @@
+From 9eae0081afa0c3d5d2e9b802936a574006b3ba44 Mon Sep 17 00:00:00 2001
+From: David Ahern <dsahern@gmail.com>
+Date: Wed, 27 Mar 2019 20:53:46 -0700
+Subject: [PATCH 483/779] UPSTREAM: ipv4: Define fib_get_nhs when
+ CONFIG_IP_ROUTE_MULTIPATH is disabled
+
+Define fib_get_nhs to return EINVAL when CONFIG_IP_ROUTE_MULTIPATH is
+not enabled and remove the ifdef check for CONFIG_IP_ROUTE_MULTIPATH
+in fib_create_info.
+
+Change-Id: I37950180b93cafa2382240c21a1ae272e3a332b4
+Signed-off-by: David Ahern <dsahern@gmail.com>
+Reviewed-by: Ido Schimmel <idosch@mellanox.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 0dd21692ed0209debc7049a065f9702509458acb]
+[op9r-kernel: prerequisite of LineageOS commit eb9a4d8c84af]
+---
+ net/ipv4/fib_semantics.c | 15 +++++++++------
+ 1 file changed, 9 insertions(+), 6 deletions(-)
+
+diff --git a/net/ipv4/fib_semantics.c b/net/ipv4/fib_semantics.c
+index 9573cd242b908..d870db95f1e39 100644
+--- a/net/ipv4/fib_semantics.c
++++ b/net/ipv4/fib_semantics.c
+@@ -603,6 +603,15 @@ static void fib_rebalance(struct fib_info *fi)
+ }
+ #else /* CONFIG_IP_ROUTE_MULTIPATH */
+ 
++static int fib_get_nhs(struct fib_info *fi, struct rtnexthop *rtnh,
++		       int remaining, struct fib_config *cfg,
++		       struct netlink_ext_ack *extack)
++{
++	NL_SET_ERR_MSG(extack, "Multipath support not enabled in kernel");
++
++	return -EINVAL;
++}
++
+ #define fib_rebalance(fi) do { } while (0)
+ 
+ #endif /* CONFIG_IP_ROUTE_MULTIPATH */
+@@ -1115,7 +1124,6 @@ struct fib_info *fib_create_info(struct fib_config *cfg,
+ 		goto failure;
+ 
+ 	if (cfg->fc_mp) {
+-#ifdef CONFIG_IP_ROUTE_MULTIPATH
+ 		err = fib_get_nhs(fi, cfg->fc_mp, cfg->fc_mp_len, cfg, extack);
+ 		if (err != 0)
+ 			goto failure;
+@@ -1135,11 +1143,6 @@ struct fib_info *fib_create_info(struct fib_config *cfg,
+ 				       "Nexthop class id does not match RTA_FLOW");
+ 			goto err_inval;
+ 		}
+-#endif
+-#else
+-		NL_SET_ERR_MSG(extack,
+-			       "Multipath support not enabled in kernel");
+-		goto err_inval;
+ #endif
+ 	} else {
+ 		struct fib_nh *nh = fi->fib_nh;

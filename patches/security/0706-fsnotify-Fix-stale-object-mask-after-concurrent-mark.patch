@@ -1,0 +1,179 @@
+From 8894bfc43187144f414f6a31ea6a43003ec047ec Mon Sep 17 00:00:00 2001
+From: Youngjae Kwon <yjkwon0026@snu.ac.kr>
+Date: Sat, 5 Sep 2026 11:44:22 +0900
+Subject: [PATCH 706/779] fsnotify: Fix stale object mask after concurrent mark
+ updates
+
+[ Upstream commit e422777fdd4746de1109575c51e65038d4c5c1be ]
+
+When a mark gets a new event bit, fanotify and inotify may avoid
+recalculating the object mask if the cached aggregate already contains that
+bit. This is racy with a recalculation triggered by a concurrent update to
+another mark on the same connector.
+
+The concurrent scan can read the mark before the new bit is added, while
+the updater reads the old aggregate before that scan publishes its result.
+The updater then skips recalculation and the scan publishes a mask without
+the bit, leaving the object mask stale after both updates complete.
+
+This can be reproduced with two fanotify groups watching the same inode:
+one thread removes FAN_MODIFY from one existing mark while another thread
+adds FAN_MODIFY to the other mark. After both fanotify_mark() calls return,
+writes can fail to produce FAN_MODIFY for the group whose mark now contains
+the bit. This was reproduced on an unmodified v6.12.95 kernel. The
+equivalent inotify interleaving loses IN_MODIFY events.
+
+For normal fanotify additions, recalculate whenever the raw mark mask
+changes. The normal mask is not cleared asynchronously, so an unchanged
+addition cannot introduce missing interest. Always recalculate ignore-mask
+updates because FS_MODIFY handling may clear the ignore mask without taking
+mark->lock, making snapshot comparisons unreliable.
+
+Always recalculate after updating an existing inotify watch. Its replace
+path temporarily sets mark->mask to zero, so a concurrent scan can observe
+zero even when the old and final masks are equal. Assigning the replacement
+mask directly would avoid the transient zero, but existing-watch updates
+are infrequent, so unconditional recalculation is simpler.
+
+Link: https://lore.kernel.org/all/CACwKKmCZdiZDoFuYm6LZhQ=XvHPk0fNKH=X3LmoXMqakYqJaNw@mail.gmail.com/
+Fixes: 63c882a05416 ("inotify: reimplement inotify using fsnotify")
+Fixes: 912ee3946c5e ("fanotify: do not call fanotify_update_object_mask in fanotify_add_mark")
+Cc: stable@vger.kernel.org # needs adjustments for <= 7.0
+Suggested-by: Jan Kara <jack@suse.cz>
+Suggested-by: Amir Goldstein <amir73il@gmail.com>
+Signed-off-by: Youngjae Kwon <yjkwon0026@snu.ac.kr>
+Link: https://patch.msgid.link/20260802015801.2426818-1-yjkwon0026@snu.ac.kr
+Signed-off-by: Jan Kara <jack@suse.cz>
+(cherry picked from commit e422777fdd4746de1109575c51e65038d4c5c1be)
+[yjkwon0026: Resolve the inotify conflict by retaining the branch-native
+inode->i_fsnotify_marks argument to fsnotify_recalc_mask(). This tree
+lacks 35ceae44742e ("fsnotify: Avoid data race between
+fsnotify_recalc_mask() and fsnotify_object_watched()") and
+4520b96b8136 ("fsnotify: inotify: pass mark connector to
+fsnotify_recalc_mask()"). The differing READ_ONCE() line and connector
+call are in the conditional deleted by this patch, so neither commit is
+a prerequisite for this fix.]
+Signed-off-by: Youngjae Kwon <yjkwon0026@snu.ac.kr>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[uli: 4.19 has no fsnotify_calc_mask() and ignored_mask is not part of the
+ object mask, so ignore-mask updates need no recalculation;
+ fanotify_mark_add_to_mask() is converted to return a "mark mask changed" bool
+ because do_fanotify_mark() strips fan_ondir from mask into flags; inotify
+ replace path has no transient zero but unconditional recalc is kept to match
+ upstream.]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 6d81022eb57c61f586abe7eb79f77480caa455ca]
+---
+ fs/notify/fanotify/fanotify_user.c | 23 ++++++++++++++---------
+ fs/notify/inotify/inotify_user.c   | 19 +++++--------------
+ 2 files changed, 19 insertions(+), 23 deletions(-)
+
+diff --git a/fs/notify/fanotify/fanotify_user.c b/fs/notify/fanotify/fanotify_user.c
+index 06c57294f231b..06adee2100344 100644
+--- a/fs/notify/fanotify/fanotify_user.c
++++ b/fs/notify/fanotify/fanotify_user.c
+@@ -571,11 +571,11 @@ static int fanotify_remove_inode_mark(struct fsnotify_group *group,
+ 				    flags);
+ }
+ 
+-static __u32 fanotify_mark_add_to_mask(struct fsnotify_mark *fsn_mark,
+-				       __u32 mask,
+-				       unsigned int flags)
++static bool fanotify_mark_add_to_mask(struct fsnotify_mark *fsn_mark,
++				      __u32 mask,
++				      unsigned int flags)
+ {
+-	__u32 oldmask = -1;
++	bool recalc = false;
+ 
+ 	spin_lock(&fsn_mark->lock);
+ 	if (!(flags & FAN_MARK_IGNORED_MASK)) {
+@@ -584,7 +584,14 @@ static __u32 fanotify_mark_add_to_mask(struct fsnotify_mark *fsn_mark,
+ 		if (flags & FAN_MARK_ONDIR)
+ 			tmask |= FAN_ONDIR;
+ 
+-		oldmask = fsn_mark->mask;
++		/*
++		 * Testing the cached object mask for the added bits is racy
++		 * with recalculation triggered by an update of another mark
++		 * on the same object, which may have observed this mark
++		 * before the bit was added.  Recalculate whenever this mark's
++		 * mask changed.
++		 */
++		recalc = tmask != fsn_mark->mask;
+ 		fsn_mark->mask = tmask;
+ 	} else {
+ 		__u32 tmask = fsn_mark->ignored_mask | mask;
+@@ -597,7 +604,7 @@ static __u32 fanotify_mark_add_to_mask(struct fsnotify_mark *fsn_mark,
+ 	}
+ 	spin_unlock(&fsn_mark->lock);
+ 
+-	return mask & ~oldmask;
++	return recalc;
+ }
+ 
+ static struct fsnotify_mark *fanotify_add_new_mark(struct fsnotify_group *group,
+@@ -630,7 +637,6 @@ static int fanotify_add_mark(struct fsnotify_group *group,
+ 			     __u32 mask, unsigned int flags)
+ {
+ 	struct fsnotify_mark *fsn_mark;
+-	__u32 added;
+ 
+ 	mutex_lock(&group->mark_mutex);
+ 	fsn_mark = fsnotify_find_mark(connp, group);
+@@ -641,8 +647,7 @@ static int fanotify_add_mark(struct fsnotify_group *group,
+ 			return PTR_ERR(fsn_mark);
+ 		}
+ 	}
+-	added = fanotify_mark_add_to_mask(fsn_mark, mask, flags);
+-	if (added & ~fsnotify_conn_mask(fsn_mark->connector))
++	if (fanotify_mark_add_to_mask(fsn_mark, mask, flags))
+ 		fsnotify_recalc_mask(fsn_mark->connector);
+ 	mutex_unlock(&group->mark_mutex);
+ 
+diff --git a/fs/notify/inotify/inotify_user.c b/fs/notify/inotify/inotify_user.c
+index 9645ab9ba9298..b7ba060c74b53 100644
+--- a/fs/notify/inotify/inotify_user.c
++++ b/fs/notify/inotify/inotify_user.c
+@@ -508,7 +508,6 @@ static int inotify_update_existing_watch(struct fsnotify_group *group,
+ {
+ 	struct fsnotify_mark *fsn_mark;
+ 	struct inotify_inode_mark *i_mark;
+-	__u32 old_mask, new_mask;
+ 	__u32 mask;
+ 	int add = (arg & IN_MASK_ADD);
+ 	int create = (arg & IN_MASK_CREATE);
+@@ -527,25 +526,17 @@ static int inotify_update_existing_watch(struct fsnotify_group *group,
+ 	i_mark = container_of(fsn_mark, struct inotify_inode_mark, fsn_mark);
+ 
+ 	spin_lock(&fsn_mark->lock);
+-	old_mask = fsn_mark->mask;
+ 	if (add)
+ 		fsn_mark->mask |= mask;
+ 	else
+ 		fsn_mark->mask = mask;
+-	new_mask = fsn_mark->mask;
+ 	spin_unlock(&fsn_mark->lock);
+ 
+-	if (old_mask != new_mask) {
+-		/* more bits in old than in new? */
+-		int dropped = (old_mask & ~new_mask);
+-		/* more bits in this fsn_mark than the inode's mask? */
+-		int do_inode = (new_mask & ~inode->i_fsnotify_mask);
+-
+-		/* update the inode with this new fsn_mark */
+-		if (dropped || do_inode)
+-			fsnotify_recalc_mask(inode->i_fsnotify_marks);
+-
+-	}
++	/*
++	 * The cached inode mask may be stale wrt. a concurrent update of
++	 * another mark on the same inode, so always recalculate it.
++	 */
++	fsnotify_recalc_mask(inode->i_fsnotify_marks);
+ 
+ 	/* return the wd */
+ 	ret = i_mark->wd;

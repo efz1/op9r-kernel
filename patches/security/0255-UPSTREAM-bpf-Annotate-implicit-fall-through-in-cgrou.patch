@@ -1,0 +1,35 @@
+From 789874339c729937ebde622b66c5df96e2a76a49 Mon Sep 17 00:00:00 2001
+From: Mathieu Malaterre <malat@debian.org>
+Date: Wed, 16 Jan 2019 20:35:29 +0100
+Subject: [PATCH 255/779] UPSTREAM: bpf: Annotate implicit fall through in
+ cgroup_dev_func_proto
+
+There is a plan to build the kernel with -Wimplicit-fallthrough
+and this place in the code produced a warnings (W=1).
+
+This commit removes the following warning:
+
+  kernel/bpf/cgroup.c:719:6: warning: this statement may fall through [-Wimplicit-fallthrough=]
+
+Change-Id: Icb19e4815c8887e95dea5897cdcc7468680466dc
+Signed-off-by: Mathieu Malaterre <malat@debian.org>
+Signed-off-by: Daniel Borkmann <daniel@iogearbox.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 7381d4f74c28e88da9ff272d12d1ac3e64383afa]
+[op9r-kernel: prerequisite of LineageOS commit 85afe91572cf]
+---
+ kernel/bpf/cgroup.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/kernel/bpf/cgroup.c b/kernel/bpf/cgroup.c
+index 549f6fbcc4612..38b7f371f529c 100644
+--- a/kernel/bpf/cgroup.c
++++ b/kernel/bpf/cgroup.c
+@@ -682,6 +682,7 @@ cgroup_dev_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
+ 	case BPF_FUNC_trace_printk:
+ 		if (capable(CAP_SYS_ADMIN))
+ 			return bpf_get_trace_printk_proto();
++		/* fall through */
+ 	default:
+ 		return NULL;
+ 	}

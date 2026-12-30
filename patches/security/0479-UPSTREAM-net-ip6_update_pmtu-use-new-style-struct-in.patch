@@ -1,0 +1,49 @@
+From 878e1c8f927838f2535415f8594e3a36546a5d97 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Maciej=20=C5=BBenczykowski?= <maze@google.com>
+Date: Sat, 29 Sep 2018 23:44:51 -0700
+Subject: [PATCH 479/779] UPSTREAM: net: ip6_update_pmtu() - use new style
+ struct initializer instead of memset
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+(allows for better compiler optimization)
+
+Change-Id: I55510033dd364ecc37d6a21eaed0fc7bd93640e0
+Signed-off-by: Maciej Zenczykowski <maze@google.com>
+Reviewed-by: David Ahern <dsahern@gmail.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit e9937747ab6c2b175373ad51ad74e56929e1bb45]
+---
+ net/ipv6/route.c | 17 ++++++++---------
+ 1 file changed, 8 insertions(+), 9 deletions(-)
+
+diff --git a/net/ipv6/route.c b/net/ipv6/route.c
+index ec238f513640a..d0d3e5905d4c3 100644
+--- a/net/ipv6/route.c
++++ b/net/ipv6/route.c
+@@ -2432,15 +2432,14 @@ void ip6_update_pmtu(struct sk_buff *skb, struct net *net, __be32 mtu,
+ {
+ 	const struct ipv6hdr *iph = (struct ipv6hdr *) skb->data;
+ 	struct dst_entry *dst;
+-	struct flowi6 fl6;
+-
+-	memset(&fl6, 0, sizeof(fl6));
+-	fl6.flowi6_oif = oif;
+-	fl6.flowi6_mark = mark ? mark : IP6_REPLY_MARK(net, skb->mark);
+-	fl6.daddr = iph->daddr;
+-	fl6.saddr = iph->saddr;
+-	fl6.flowlabel = ip6_flowinfo(iph);
+-	fl6.flowi6_uid = uid;
++	struct flowi6 fl6 = {
++		.flowi6_oif = oif,
++		.flowi6_mark = mark ? mark : IP6_REPLY_MARK(net, skb->mark),
++		.daddr = iph->daddr,
++		.saddr = iph->saddr,
++		.flowlabel = ip6_flowinfo(iph),
++		.flowi6_uid = uid,
++	};
+ 
+ 	dst = ip6_route_output(net, NULL, &fl6);
+ 	if (!dst->error)

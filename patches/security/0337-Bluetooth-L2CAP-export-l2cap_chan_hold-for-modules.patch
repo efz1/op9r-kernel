@@ -1,0 +1,35 @@
+From ac6c5803b4ffb0d51641f98ddda9c59328ebafff Mon Sep 17 00:00:00 2001
+From: Pauli Virtanen <pav@iki.fi>
+Date: Mon, 3 Nov 2025 20:29:48 +0200
+Subject: [PATCH 337/779] Bluetooth: L2CAP: export l2cap_chan_hold for modules
+
+[ Upstream commit e060088db0bdf7932e0e3c2d24b7371c4c5b867c ]
+
+l2cap_chan_put() is exported, so export also l2cap_chan_hold() for
+modules.
+
+l2cap_chan_hold() has use case in net/bluetooth/6lowpan.c
+
+Signed-off-by: Pauli Virtanen <pav@iki.fi>
+Reviewed-by: Paul Menzel <pmenzel@molgen.mpg.de>
+Signed-off-by: Luiz Augusto von Dentz <luiz.von.dentz@intel.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 05766c8e34692198cde1c002c95f39d674032094]
+---
+ net/bluetooth/l2cap_core.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/net/bluetooth/l2cap_core.c b/net/bluetooth/l2cap_core.c
+index debc77c5ef105..fd2da73d6801e 100644
+--- a/net/bluetooth/l2cap_core.c
++++ b/net/bluetooth/l2cap_core.c
+@@ -491,6 +491,7 @@ void l2cap_chan_hold(struct l2cap_chan *c)
+ 
+ 	kref_get(&c->kref);
+ }
++EXPORT_SYMBOL_GPL(l2cap_chan_hold);
+ 
+ void l2cap_chan_put(struct l2cap_chan *c)
+ {

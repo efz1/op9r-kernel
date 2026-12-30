@@ -1,0 +1,179 @@
+From ea83cbee47f1f680ef2594b7ee34badc7fe2efa4 Mon Sep 17 00:00:00 2001
+From: Vivek Goyal <vgoyal@redhat.com>
+Date: Wed, 21 Oct 2020 16:12:49 -0400
+Subject: [PATCH 741/779] UPSTREAM: fuse: fix write deadlock
+
+commit 4f06dd92b5d0a6f8eec6a34b8d6ef3e1f4ac1e10 upstream.
+
+There are two modes for write(2) and friends in fuse:
+
+a) write through (update page cache, send sync WRITE request to userspace)
+
+b) buffered write (update page cache, async writeout later)
+
+The write through method kept all the page cache pages locked that were
+used for the request.  Keeping more than one page locked is deadlock prone
+and Qian Cai demonstrated this with trinity fuzzing.
+
+The reason for keeping the pages locked is that concurrent mapped reads
+shouldn't try to pull possibly stale data into the page cache.
+
+For full page writes, the easy way to fix this is to make the cached page
+be the authoritative source by marking the page PG_uptodate immediately.
+After this the page can be safely unlocked, since mapped/cached reads will
+take the written data from the cache.
+
+Concurrent mapped writes will now cause data in the original WRITE request
+to be updated; this however doesn't cause any data inconsistency and this
+scenario should be exceedingly rare anyway.
+
+If the WRITE request returns with an error in the above case, currently the
+page is not marked uptodate; this means that a concurrent read will always
+read consistent data.  After this patch the page is uptodate between
+writing to the cache and receiving the error: there's window where a cached
+read will read the wrong data.  While theoretically this could be a
+regression, it is unlikely to be one in practice, since this is normal for
+buffered writes.
+
+In case of a partial page write to an already uptodate page the locking is
+also unnecessary, with the above caveats.
+
+Partial write of a not uptodate page still needs to be handled.  One way
+would be to read the complete page before doing the write.  This is not
+possible, since it might break filesystems that don't expect any READ
+requests when the file was opened O_WRONLY.
+
+The other solution is to serialize the synchronous write with reads from
+the partial pages.  The easiest way to do this is to keep the partial pages
+locked.  The problem is that a write() may involve two such pages (one head
+and one tail).  This patch fixes it by only locking the partial tail page.
+If there's a partial head page as well, then split that off as a separate
+WRITE request.
+
+Reported-by: Qian Cai <cai@lca.pw>
+Link: https://lore.kernel.org/linux-fsdevel/4794a3fa3742a5e84fb0f934944204b55730829b.camel@lca.pw/
+Fixes: ea9b9907b82a ("fuse: implement perform_write")
+Cc: <stable@vger.kernel.org> # v2.6.26
+Change-Id: I49af4be2a69cdb6991ee62d36a041d3a79073e5f
+Signed-off-by: Vivek Goyal <vgoyal@redhat.com>
+Signed-off-by: Miklos Szeredi <mszeredi@redhat.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+
+Adapted to this tree's fuse_req based write path: page_locked is passed explicitly instead of
+living in struct fuse_io_args.
+
+[op9r-kernel: hand-port of LineageOS android_kernel_oneplus_sm8250 commit 14fb241c5e789d8df80076e8e4e7fe576e57bb41]
+---
+ fs/fuse/file.c | 49 +++++++++++++++++++++++++++++++++++--------------
+ 1 file changed, 35 insertions(+), 14 deletions(-)
+
+diff --git a/fs/fuse/file.c b/fs/fuse/file.c
+index 133d9db0cb247..65e626fe47199 100755
+--- a/fs/fuse/file.c
++++ b/fs/fuse/file.c
+@@ -1033,11 +1033,12 @@ bool fuse_write_update_size(struct inode *inode, loff_t pos)
+ 
+ static size_t fuse_send_write_pages(struct fuse_req *req, struct kiocb *iocb,
+ 				    struct inode *inode, loff_t pos,
+-				    size_t count)
++				    size_t count, bool page_locked)
+ {
+ 	size_t res;
+ 	unsigned offset;
+ 	unsigned i;
++	bool short_write;
+ 	struct fuse_io_priv io = FUSE_IO_PRIV_SYNC(iocb);
+ 
+ 	for (i = 0; i < req->num_pages; i++)
+@@ -1045,21 +1046,26 @@ static size_t fuse_send_write_pages(struct fuse_req *req, struct kiocb *iocb,
+ 
+ 	res = fuse_send_write(req, &io, pos, count, NULL);
+ 
++	short_write = res < count;
+ 	offset = req->page_descs[0].offset;
+ 	count = res;
+ 	for (i = 0; i < req->num_pages; i++) {
+ 		struct page *page = req->pages[i];
+ 
+-		if (!req->out.h.error && !offset && count >= PAGE_SIZE)
+-			SetPageUptodate(page);
+-
+-		if (count > PAGE_SIZE - offset)
+-			count -= PAGE_SIZE - offset;
+-		else
+-			count = 0;
+-		offset = 0;
+-
+-		unlock_page(page);
++		if (req->out.h.error) {
++			ClearPageUptodate(page);
++		} else {
++			if (count >= PAGE_SIZE - offset)
++				count -= PAGE_SIZE - offset;
++			else {
++				if (short_write)
++					ClearPageUptodate(page);
++				count = 0;
++			}
++			offset = 0;
++		}
++		if (page_locked && (i == req->num_pages - 1))
++			unlock_page(page);
+ 		put_page(page);
+ 	}
+ 
+@@ -1068,7 +1074,8 @@ static size_t fuse_send_write_pages(struct fuse_req *req, struct kiocb *iocb,
+ 
+ static ssize_t fuse_fill_write_pages(struct fuse_req *req,
+ 			       struct address_space *mapping,
+-			       struct iov_iter *ii, loff_t pos)
++			       struct iov_iter *ii, loff_t pos,
++			       bool *page_locked)
+ {
+ 	struct fuse_conn *fc = get_fuse_conn(mapping->host);
+ 	unsigned offset = pos & (PAGE_SIZE - 1);
+@@ -1122,6 +1129,17 @@ static ssize_t fuse_fill_write_pages(struct fuse_req *req,
+ 		if (offset == PAGE_SIZE)
+ 			offset = 0;
+ 
++		/* If we copied full page, mark it uptodate */
++		if (tmp == PAGE_SIZE)
++			SetPageUptodate(page);
++
++		if (PageUptodate(page)) {
++			unlock_page(page);
++		} else {
++			*page_locked = true;
++			break;
++		}
++
+ 		if (!fc->big_writes)
+ 			break;
+ 	} while (iov_iter_count(ii) && count < fc->max_write &&
+@@ -1157,6 +1175,7 @@ static ssize_t fuse_perform_write(struct kiocb *iocb,
+ 	do {
+ 		struct fuse_req *req;
+ 		ssize_t count;
++		bool page_locked = false;
+ 		unsigned nr_pages = fuse_wr_pages(pos, iov_iter_count(ii));
+ 
+ 		req = fuse_get_req(fc, nr_pages);
+@@ -1165,14 +1184,16 @@ static ssize_t fuse_perform_write(struct kiocb *iocb,
+ 			break;
+ 		}
+ 
+-		count = fuse_fill_write_pages(req, mapping, ii, pos);
++		count = fuse_fill_write_pages(req, mapping, ii, pos,
++					      &page_locked);
+ 		if (count <= 0) {
+ 			err = count;
+ 		} else {
+ 			size_t num_written;
+ 
+ 			num_written = fuse_send_write_pages(req, iocb, inode,
+-							    pos, count);
++							    pos, count,
++							    page_locked);
+ 			err = req->out.h.error;
+ 			if (!err) {
+ 				res += num_written;

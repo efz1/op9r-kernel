@@ -92,6 +92,9 @@ rm -f "$DIST"/boot_*.img "$DIST"/AnyKernel3_*.zip "$DIST"/BUILD_INFO.txt "$DIST"
 log "1. export pristine kernel tree  $(git -C "$KSUTREE" log -1 --format='%h (authored %ad) %s' --date=short "$KSUTREE_REF")"
 git -C "$KSUTREE" archive "$KSUTREE_REF" | tar -x -C "$K"
 
+log "1b. LineageOS security backport series  ($(ls "$W/patches/security" | grep -c -E '^[0-9]{4}-.*\.patch$') patches from android_kernel_oneplus_sm8250, see patches/security/series.txt)"
+bash "$SCRIPTS/apply_security_patches.sh" "$K"
+
 log "2. BakaSU checkout: $KSU_REF"
 if [ ! -e "$KSU_DIR/kernel/Kbuild" ]; then
   rm -rf "$KSU_DIR"
@@ -286,11 +289,12 @@ echo "   hook mode: SUSFS inline, $(grep -c '^CONFIG_KSU_SUSFS_.*=y' "$OUT/.conf
 # ==============================================================================
 log "12. build Image.gz  (clang $($CLANG/bin/clang --version | sed -n 's/.*clang version \([0-9.]*\).*/\1/p'), -j$JOBS)"
 T0=$SECONDS
+KFLAG=(); [ "${KEEP_GOING:-0}" = 1 ] && KFLAG=(-k)   # dev aid: collect every compile error in one pass
 if [ "$ENABLE_BBG" = 1 ]; then
-  "${MK[@]}" -j"$JOBS" security/selinux/ > "$BUILD/build_selinux.log" 2>&1 || { tail -40 "$BUILD/build_selinux.log"; die "security/selinux/ build failed"; }
+  "${MK[@]}" -j"$JOBS" "${KFLAG[@]}" security/selinux/ > "$BUILD/build_selinux.log" 2>&1 || { tail -40 "$BUILD/build_selinux.log"; die "security/selinux/ build failed"; }
 fi
 set +e
-"${MK[@]}" -j"$JOBS" Image.gz > "$BUILD/build.log" 2>&1
+"${MK[@]}" -j"$JOBS" "${KFLAG[@]}" Image.gz > "$BUILD/build.log" 2>&1
 RC=$?
 set -e
 echo "   rc=$RC  $(( (SECONDS-T0)/60 ))m$(( (SECONDS-T0)%60 ))s"

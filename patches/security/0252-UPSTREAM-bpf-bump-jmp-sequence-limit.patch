@@ -1,0 +1,43 @@
+From 32be38dc6fce3ace4b2f0fa7e176812ff0ced6bb Mon Sep 17 00:00:00 2001
+From: Alexei Starovoitov <ast@kernel.org>
+Date: Tue, 21 May 2019 20:14:19 -0700
+Subject: [PATCH 252/779] UPSTREAM: bpf: bump jmp sequence limit
+
+The limit of 1024 subsequent jumps was causing otherwise valid
+programs to be rejected. Bump it to 8192 and make the error more verbose.
+
+Change-Id: I700c94e2234d328747e2bcba498147c02252c740
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+Acked-by: Andrii Nakryiko <andriin@fb.com>
+Signed-off-by: Daniel Borkmann <daniel@iogearbox.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit cf98381b8a03123868f1016fbda1352c74ce56e9]
+---
+ kernel/bpf/verifier.c | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/kernel/bpf/verifier.c b/kernel/bpf/verifier.c
+index a2c224572d144..28d6fe77ee71b 100644
+--- a/kernel/bpf/verifier.c
++++ b/kernel/bpf/verifier.c
+@@ -154,7 +154,7 @@ struct bpf_verifier_stack_elem {
+ 	struct bpf_verifier_stack_elem *next;
+ };
+ 
+-#define BPF_COMPLEXITY_LIMIT_STACK	1024
++#define BPF_COMPLEXITY_LIMIT_JMP_SEQ	8192
+ #define BPF_COMPLEXITY_LIMIT_STATES	64
+ 
+ #define BPF_MAP_PTR_UNPRIV	1UL
+@@ -530,8 +530,9 @@ static struct bpf_verifier_state *push_stack(struct bpf_verifier_env *env,
+ 	if (err)
+ 		goto err;
+ 	elem->st.speculative |= speculative;
+-	if (env->stack_size > BPF_COMPLEXITY_LIMIT_STACK) {
+-		verbose(env, "BPF program is too complex\n");
++	if (env->stack_size > BPF_COMPLEXITY_LIMIT_JMP_SEQ) {
++		verbose(env, "The sequence of %d jumps is too complex.\n",
++			env->stack_size);
+ 		goto err;
+ 	}
+ 	return &elem->st;

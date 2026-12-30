@@ -1,0 +1,56 @@
+From 7af12f7c39a4ad7a8d09bdf612c99ab8a4ee5522 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Maciej=20=C5=BBenczykowski?= <maze@google.com>
+Date: Sat, 29 Sep 2018 23:44:46 -0700
+Subject: [PATCH 090/779] net: ip_rt_get_source() - use new style struct
+ initializer instead of memset
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+[ Upstream commit e351bb6227fbe2bb5da6f38a4cf5bd18810b0557 ]
+
+(allows for better compiler optimization)
+
+Signed-off-by: Maciej Zenczykowski <maze@google.com>
+Reviewed-by: David Ahern <dsahern@gmail.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+Stable-dep-of: cc73bbab4b1f ("ipv4: Fix incorrect source address in Record Route option")
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 0e8712254b48a7c6ebb76dce414a9539e772d406]
+---
+ net/ipv4/route.c | 21 +++++++++------------
+ 1 file changed, 9 insertions(+), 12 deletions(-)
+
+diff --git a/net/ipv4/route.c b/net/ipv4/route.c
+index 48081e6d50b4e..b2156f3d5dc38 100644
+--- a/net/ipv4/route.c
++++ b/net/ipv4/route.c
+@@ -1258,18 +1258,15 @@ void ip_rt_get_source(u8 *addr, struct sk_buff *skb, struct rtable *rt)
+ 		src = ip_hdr(skb)->saddr;
+ 	else {
+ 		struct fib_result res;
+-		struct flowi4 fl4;
+-		struct iphdr *iph;
+-
+-		iph = ip_hdr(skb);
+-
+-		memset(&fl4, 0, sizeof(fl4));
+-		fl4.daddr = iph->daddr;
+-		fl4.saddr = iph->saddr;
+-		fl4.flowi4_tos = RT_TOS(iph->tos);
+-		fl4.flowi4_oif = rt->dst.dev->ifindex;
+-		fl4.flowi4_iif = skb->dev->ifindex;
+-		fl4.flowi4_mark = skb->mark;
++		struct iphdr *iph = ip_hdr(skb);
++		struct flowi4 fl4 = {
++			.daddr = iph->daddr,
++			.saddr = iph->saddr,
++			.flowi4_tos = RT_TOS(iph->tos),
++			.flowi4_oif = rt->dst.dev->ifindex,
++			.flowi4_iif = skb->dev->ifindex,
++			.flowi4_mark = skb->mark,
++		};
+ 
+ 		rcu_read_lock();
+ 		if (fib_lookup(dev_net(rt->dst.dev), &fl4, &res, 0) == 0)

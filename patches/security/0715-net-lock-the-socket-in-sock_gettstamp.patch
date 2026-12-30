@@ -1,0 +1,212 @@
+From 69ed364ea0ae7cbaefdb1e4a1073fc60b3527094 Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Tue, 15 Sep 2026 04:30:54 +0000
+Subject: [PATCH 715/779] net: lock the socket in sock_gettstamp()
+
+[ Upstream commit 9ed55f3dbef4f4adfe65eb03b0c35c53229a8490 ]
+
+sk->sk_flags must only be changed while holding the socket lock,
+because sock_set_flag() and sock_reset_flag() use non atomic
+operations (__set_bit() and __clear_bit()).
+
+sock_gettstamp() is one of the last places where a bit of sk->sk_flags
+is changed from a syscall without owning the socket lock, through
+sock_enable_timestamp(sk, SOCK_TIMESTAMP).
+
+sk_set_memalloc() and sk_clear_memalloc() also change sk->sk_flags
+without the socket lock, but their callers (nbd, iscsi_tcp, nvme-tcp,
+sunrpc, wireguard) need a careful audit, this will be addressed in a
+separate patch.
+
+Jungwoo Lee and Wongi Lee reported an UDP socket use-after-free
+caused by this bug: a SIOCGSTAMPNS_NEW ioctl racing with bind()
+can cancel the SOCK_RCU_FREE bit that udp_lib_get_port() just set,
+because both threads perform a read-modify-write on the same word.
+
+  CPU 0 (bind)                        CPU 1 (SIOCGSTAMPNS_NEW)
+  --------------------------------    ----------------------------
+  read sk_flags = F                   read sk_flags = F
+  compute F | BIT(SOCK_RCU_FREE)      compute F | BIT(SOCK_TIMESTAMP)
+  store F | BIT(SOCK_RCU_FREE)
+  sk_add_node_rcu(sk, ...)
+                                      store F | BIT(SOCK_TIMESTAMP)
+
+After the lost update, SOCK_RCU_FREE is clear while the socket is
+visible to lockless UDP receive lookups. sk_destruct() then frees
+the socket immediately instead of waiting for a RCU grace period,
+while the receive path still holds a reference-less pointer to it:
+
+ BUG: KASAN: slab-use-after-free in ipv4_pktinfo_prepare+0x30/0x410
+ Read of size 8 at addr ffff888008806610 by task exploit/207
+ CPU: 0 UID: 1000 PID: 207 Comm: exploit Not tainted 6.12.95+ #1
+  ipv4_pktinfo_prepare+0x30/0x410
+  udp_queue_rcv_one_skb+0x51c/0x1180
+  udp_unicast_rcv_skb+0x109/0x350
+  ip_protocol_deliver_rcu+0x14b/0x310
+  ip_local_deliver_finish+0x29d/0x390
+  ip_local_deliver+0x24d/0x2a0
+
+Only grab the socket lock when SOCK_TIMESTAMP has to be set,
+to keep the common case lockless.
+
+Fixes: 1da177e4c3f4 ("Linux-2.6.12-rc2")
+Reported-by: Jungwoo Lee <jwlee2217@gmail.com>
+Reported-by: Wongi Lee <qw3rtyp0@gmail.com>
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Reviewed-by: Simon Horman <horms@kernel.org>
+Link: https://patch.msgid.link/20260915043055.3441600-1-edumazet@google.com
+Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[uli: adapted to 4.19 helpers sock_get_timestamp()/sock_get_timestampns() plus
+ their compat_sock_* variants; ax25, netrom and qrtr already call them under
+ lock_sock(), so the redundant socket lock is dropped/moved there to avoid a
+ self-deadlock since lock_sock() is not recursive.]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 5b379ba44e2ef1b584e479b61044155dc6e2f7f1]
+---
+ net/ax25/af_ax25.c     |  4 ++++
+ net/compat.c           | 18 ++++++++++++++++--
+ net/core/sock.c        | 18 ++++++++++++++++--
+ net/netrom/af_netrom.c | 11 ++---------
+ net/qrtr/qrtr.c        |  2 ++
+ 5 files changed, 40 insertions(+), 13 deletions(-)
+
+diff --git a/net/ax25/af_ax25.c b/net/ax25/af_ax25.c
+index a45db78eaf00a..68cb57f0e1622 100644
+--- a/net/ax25/af_ax25.c
++++ b/net/ax25/af_ax25.c
+@@ -1725,11 +1725,15 @@ static int ax25_ioctl(struct socket *sock, unsigned int cmd, unsigned long arg)
+ 	}
+ 
+ 	case SIOCGSTAMP:
++		release_sock(sk);
+ 		res = sock_get_timestamp(sk, argp);
++		lock_sock(sk);
+ 		break;
+ 
+ 	case SIOCGSTAMPNS:
++		release_sock(sk);
+ 		res = sock_get_timestampns(sk, argp);
++		lock_sock(sk);
+ 		break;
+ 
+ 	case SIOCAX25ADDUID:	/* Add a uid to the uid/call map table */
+diff --git a/net/compat.c b/net/compat.c
+index 2a8c7cb5f06a8..84306af131c86 100644
+--- a/net/compat.c
++++ b/net/compat.c
+@@ -467,7 +467,14 @@ int compat_sock_get_timestamp(struct sock *sk, struct timeval __user *userstamp)
+ 
+ 	ctv = (struct compat_timeval __user *) userstamp;
+ 	err = -ENOENT;
+-	sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++	/* sk->sk_flags must only be changed under the socket lock,
++	 * because sock_set_flag() uses non atomic operations.
++	 */
++	if (!sock_flag(sk, SOCK_TIMESTAMP)) {
++		lock_sock(sk);
++		sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++		release_sock(sk);
++	}
+ 	tv = ktime_to_timeval(sock_read_timestamp(sk));
+ 
+ 	if (tv.tv_sec == -1)
+@@ -496,7 +503,14 @@ int compat_sock_get_timestampns(struct sock *sk, struct timespec __user *usersta
+ 
+ 	ctv = (struct compat_timespec __user *) userstamp;
+ 	err = -ENOENT;
+-	sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++	/* sk->sk_flags must only be changed under the socket lock,
++	 * because sock_set_flag() uses non atomic operations.
++	 */
++	if (!sock_flag(sk, SOCK_TIMESTAMP)) {
++		lock_sock(sk);
++		sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++		release_sock(sk);
++	}
+ 	ts = ktime_to_timespec(sock_read_timestamp(sk));
+ 	if (ts.tv_sec == -1)
+ 		return err;
+diff --git a/net/core/sock.c b/net/core/sock.c
+index 7d148fc6975db..996fe58ea9aa4 100644
+--- a/net/core/sock.c
++++ b/net/core/sock.c
+@@ -2987,7 +2987,14 @@ int sock_get_timestamp(struct sock *sk, struct timeval __user *userstamp)
+ {
+ 	struct timeval tv;
+ 
+-	sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++	/* sk->sk_flags must only be changed under the socket lock,
++	 * because sock_set_flag() uses non atomic operations.
++	 */
++	if (!sock_flag(sk, SOCK_TIMESTAMP)) {
++		lock_sock(sk);
++		sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++		release_sock(sk);
++	}
+ 	tv = ktime_to_timeval(sock_read_timestamp(sk));
+ 	if (tv.tv_sec == -1)
+ 		return -ENOENT;
+@@ -3004,7 +3011,14 @@ int sock_get_timestampns(struct sock *sk, struct timespec __user *userstamp)
+ {
+ 	struct timespec ts;
+ 
+-	sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++	/* sk->sk_flags must only be changed under the socket lock,
++	 * because sock_set_flag() uses non atomic operations.
++	 */
++	if (!sock_flag(sk, SOCK_TIMESTAMP)) {
++		lock_sock(sk);
++		sock_enable_timestamp(sk, SOCK_TIMESTAMP);
++		release_sock(sk);
++	}
+ 	ts = ktime_to_timespec(sock_read_timestamp(sk));
+ 	if (ts.tv_sec == -1)
+ 		return -ENOENT;
+diff --git a/net/netrom/af_netrom.c b/net/netrom/af_netrom.c
+index 43910e50752cb..f159c0363880c 100644
+--- a/net/netrom/af_netrom.c
++++ b/net/netrom/af_netrom.c
+@@ -1201,7 +1201,6 @@ static int nr_ioctl(struct socket *sock, unsigned int cmd, unsigned long arg)
+ {
+ 	struct sock *sk = sock->sk;
+ 	void __user *argp = (void __user *)arg;
+-	int ret;
+ 
+ 	switch (cmd) {
+ 	case TIOCOUTQ: {
+@@ -1228,16 +1227,10 @@ static int nr_ioctl(struct socket *sock, unsigned int cmd, unsigned long arg)
+ 	}
+ 
+ 	case SIOCGSTAMP:
+-		lock_sock(sk);
+-		ret = sock_get_timestamp(sk, argp);
+-		release_sock(sk);
+-		return ret;
++		return sock_get_timestamp(sk, argp);
+ 
+ 	case SIOCGSTAMPNS:
+-		lock_sock(sk);
+-		ret = sock_get_timestampns(sk, argp);
+-		release_sock(sk);
+-		return ret;
++		return sock_get_timestampns(sk, argp);
+ 
+ 	case SIOCGIFADDR:
+ 	case SIOCSIFADDR:
+diff --git a/net/qrtr/qrtr.c b/net/qrtr/qrtr.c
+index d72665abfafb8..acbb578892232 100755
+--- a/net/qrtr/qrtr.c
++++ b/net/qrtr/qrtr.c
+@@ -1882,7 +1882,9 @@ static int qrtr_ioctl(struct socket *sock, unsigned int cmd, unsigned long arg)
+ 		}
+ 		break;
+ 	case SIOCGSTAMP:
++		release_sock(sk);
+ 		rc = sock_get_timestamp(sk, argp);
++		lock_sock(sk);
+ 		break;
+ 	case SIOCADDRT:
+ 	case SIOCDELRT:

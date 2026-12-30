@@ -1,0 +1,43 @@
+From ee99e23e369c145ffc568bd710f16cc9ac9db260 Mon Sep 17 00:00:00 2001
+From: Miklos Szeredi <mszeredi@redhat.com>
+Date: Thu, 12 Sep 2019 14:28:13 +0200
+Subject: [PATCH 325/779] BACKPORT: fuse: fix request limit
+
+The size of struct fuse_req was reduced from 392B to 144B on a non-debug
+config, thus the sanitize_global_limit() helper was setting a larger
+default limit.  This doesn't really reflect reduction in the memory used by
+requests, since the fields removed from fuse_req were added to fuse_args
+derived structs; e.g. sizeof(struct fuse_writepages_args) is 248B, thus
+resulting in slightly more memory being used for writepage requests
+overalll (due to using 256B slabs).
+
+Make the calculatation ignore the size of fuse_req and use the old 392B
+value.
+
+Change-Id: I6f9375940f591234543c1fd73201f141426f9a83
+Signed-off-by: Miklos Szeredi <mszeredi@redhat.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 67cbef42c4bcbe10a4a968ec9c14d7bd4a6c7f6c]
+---
+ fs/fuse/inode.c | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/fs/fuse/inode.c b/fs/fuse/inode.c
+index de9733f6d8fe3..a781167e3c422 100755
+--- a/fs/fuse/inode.c
++++ b/fs/fuse/inode.c
+@@ -825,9 +825,12 @@ static const struct super_operations fuse_super_operations = {
+ 
+ static void sanitize_global_limit(unsigned *limit)
+ {
++	/*
++	 * The default maximum number of async requests is calculated to consume
++	 * 1/2^13 of the total memory, assuming 392 bytes per request.
++	 */
+ 	if (*limit == 0)
+-		*limit = ((totalram_pages << PAGE_SHIFT) >> 13) /
+-			 sizeof(struct fuse_req);
++		*limit = ((totalram_pages << PAGE_SHIFT) >> 13) / 392;
+ 
+ 	if (*limit >= 1 << 16)
+ 		*limit = (1 << 16) - 1;

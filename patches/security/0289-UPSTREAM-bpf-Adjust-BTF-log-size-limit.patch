@@ -1,0 +1,35 @@
+From bd55dc0ab0eece33730d7c23624c11fd8161172d Mon Sep 17 00:00:00 2001
+From: Alexei Starovoitov <ast@kernel.org>
+Date: Wed, 1 Dec 2021 10:10:29 -0800
+Subject: [PATCH 289/779] UPSTREAM: bpf: Adjust BTF log size limit.
+
+[ Upstream commit c5a2d43e998a821701029f23e25b62f9188e93ff ]
+
+Make BTF log size limit to be the same as the verifier log size limit.
+Otherwise tools that progressively increase log size and use the same log
+for BTF loading and program loading will be hitting hard to debug EINVAL.
+
+Change-Id: Ibf13b86675fee0e12f14f6b34a8e0e7e04e06d3e
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+Signed-off-by: Andrii Nakryiko <andrii@kernel.org>
+Link: https://lore.kernel.org/bpf/20211201181040.23337-7-alexei.starovoitov@gmail.com
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 004732e3476c042debb3d4d64ccaa8d48fef2790]
+---
+ kernel/bpf/btf.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/bpf/btf.c b/kernel/bpf/btf.c
+index 471cc5c117a5c..cd2e5e113c167 100644
+--- a/kernel/bpf/btf.c
++++ b/kernel/bpf/btf.c
+@@ -2248,7 +2248,7 @@ static struct btf *btf_parse(void __user *btf_data, u32 btf_data_size,
+ 		log->len_total = log_size;
+ 
+ 		/* log attributes have to be sane */
+-		if (log->len_total < 128 || log->len_total > UINT_MAX >> 8 ||
++		if (log->len_total < 128 || log->len_total > UINT_MAX >> 2 ||
+ 		    !log->level || !log->ubuf) {
+ 			err = -EINVAL;
+ 			goto errout;

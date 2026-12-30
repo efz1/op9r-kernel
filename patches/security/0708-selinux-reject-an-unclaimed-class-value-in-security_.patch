@@ -1,0 +1,89 @@
+From 998e9c983fa86ad9e11304c730d601d4566c0cd6 Mon Sep 17 00:00:00 2001
+From: Bryam Vargas <hexlabsecurity@proton.me>
+Date: Mon, 7 Sep 2026 17:39:55 +0300
+Subject: [PATCH 708/779] selinux: reject an unclaimed class value in
+ security_get_classes()
+
+commit 22b05fec62c0fe9864cfceb52f7d0f3a34d9b1dd upstream.
+
+security_get_classes() sizes an array by p_classes.nprim and fills it at
+value - 1, so a class value the policy never defines leaves a NULL.
+sel_make_classes() passes every entry to sel_make_dir(), reaching the same
+d_alloc_name() dereference as the permission array. The class symbol table
+is allowed to be sparse (policydb_class_isvalid() exists to absorb that),
+but this getter builds its own array straight from the hash table and has
+no such predicate.
+
+Fail the lookup when a value went unclaimed instead of handing out the
+NULL. Conforming policies define every class they declare and are
+unaffected.
+
+Cc: stable@vger.kernel.org
+Fixes: 55fcf09b3fe4 ("selinux: add support for querying object classes and permissions from the running policy")
+Signed-off-by: Bryam Vargas <hexlabsecurity@proton.me>
+Acked-by: Stephen Smalley <stephen.smalley.work@gmail.com>
+Signed-off-by: Paul Moore <paul@paul-moore.com>
+Signed-off-by: Alexander Martyniuk <alexevgmart@gmail.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[uli: adapt to 4.19: int loop counter declared at top of function,
+ policy_rwlock must be released on both the success and error exit paths (no
+ rcu/policy_rwsem helpers).]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit a02af104ceeda9a3af12d937d5c49d33f8a90d6d]
+---
+ security/selinux/ss/services.c | 27 +++++++++++++++++++++------
+ 1 file changed, 21 insertions(+), 6 deletions(-)
+
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index bf6448d6a0fde..af1825cd399d2 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -3181,7 +3181,7 @@ int security_get_classes(struct selinux_state *state,
+ 			 char ***classes, int *nclasses)
+ {
+ 	struct policydb *policydb = &state->ss->policydb;
+-	int rc;
++	int rc, i;
+ 
+ 	if (!state->initialized) {
+ 		*nclasses = 0;
+@@ -3199,16 +3199,31 @@ int security_get_classes(struct selinux_state *state,
+ 
+ 	rc = hashtab_map(policydb->p_classes.table, get_classes_callback,
+ 			*classes);
+-	if (rc) {
+-		int i;
+-		for (i = 0; i < *nclasses; i++)
+-			kfree((*classes)[i]);
+-		kfree(*classes);
++	if (rc)
++		goto err;
++
++	/*
++	 * The class symtab may be sparse, which policydb_class_isvalid() exists
++	 * to absorb; the callback fills this array by value, so an unclaimed
++	 * one leaves a NULL that sel_make_classes() hands to sel_make_dir().
++	 */
++	for (i = 0; i < *nclasses; i++) {
++		if (!(*classes)[i]) {
++			rc = -EINVAL;
++			goto err;
++		}
+ 	}
+ 
+ out:
+ 	read_unlock(&state->ss->policy_rwlock);
+ 	return rc;
++
++err:
++	for (i = 0; i < *nclasses; i++)
++		kfree((*classes)[i]);
++	kfree(*classes);
++	read_unlock(&state->ss->policy_rwlock);
++	return rc;
+ }
+ 
+ static int get_permissions_callback(void *k, void *d, void *args)

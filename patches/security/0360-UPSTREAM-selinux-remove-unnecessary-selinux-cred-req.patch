@@ -1,0 +1,49 @@
+From d60ba705dc44500fa305bf481548c1e8093d2910 Mon Sep 17 00:00:00 2001
+From: Yang Guo <guoyang2@huawei.com>
+Date: Thu, 12 Dec 2019 10:02:24 +0800
+Subject: [PATCH 360/779] UPSTREAM: selinux: remove unnecessary selinux cred
+ request
+
+task_security_struct was obtained at the beginning of may_create
+and selinux_inode_init_security, no need to obtain again.
+may_create will be called very frequently when create dir and file.
+
+Cc: Paul Moore <paul@paul-moore.com>
+Cc: Stephen Smalley <sds@tycho.nsa.gov>
+Cc: Eric Paris <eparis@parisplace.org>
+Change-Id: I4a2f9e1cb2446fea6bfb32f430c258f4787083dc
+Signed-off-by: Yang Guo <guoyang2@huawei.com>
+Signed-off-by: Shaokun Zhang <zhangshaokun@hisilicon.com>
+Signed-off-by: Paul Moore <paul@paul-moore.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 6ae6f24ab281254bd9cc416ce4d67fa34968571b]
+[op9r-kernel: prerequisite of LineageOS commit 767086f9593b]
+---
+ security/selinux/hooks.c | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index eca400c0a6701..4cac878eb4659 100755
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -2011,8 +2011,8 @@ static int may_create(struct inode *dir,
+ 	if (rc)
+ 		return rc;
+ 
+-	rc = selinux_determine_inode_label(selinux_cred(current_cred()), dir,
+-					   &dentry->d_name, tclass, &newsid);
++	rc = selinux_determine_inode_label(tsec, dir, &dentry->d_name, tclass,
++					   &newsid);
+ 	if (rc)
+ 		return rc;
+ 
+@@ -3072,8 +3072,7 @@ static int selinux_inode_init_security(struct inode *inode, struct inode *dir,
+ 
+ 	newsid = tsec->create_sid;
+ 
+-	rc = selinux_determine_inode_label(selinux_cred(current_cred()),
+-		dir, qstr,
++	rc = selinux_determine_inode_label(tsec, dir, qstr,
+ 		inode_mode_to_security_class(inode->i_mode),
+ 		&newsid);
+ 	if (rc)

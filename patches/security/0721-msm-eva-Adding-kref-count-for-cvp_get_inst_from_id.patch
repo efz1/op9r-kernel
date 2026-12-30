@@ -1,0 +1,55 @@
+From 7b787165feecec96813c80c01b329b7c08297781 Mon Sep 17 00:00:00 2001
+From: Pranay Varma Kopanati <quic_pkopanat@quicinc.com>
+Date: Wed, 12 Jun 2024 10:26:39 +0530
+Subject: [PATCH 721/779] msm: eva: Adding kref count for cvp_get_inst_from_id
+
+Adding count for instance
+
+Change-Id: I238cb15c72acd70415d3202358c7f7a82e007dcb
+Signed-off-by: Pranay Varma Kopanati <quic_pkopanat@quicinc.com>
+(cherry picked from commit 681ecf595ad55633d95b1d9fe7fd178d06637a73)
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 6285604e83c1ba73331be92cb2b305b1f63499fb]
+---
+ drivers/media/platform/msm/cvp/hfi_response_handler.c | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/media/platform/msm/cvp/hfi_response_handler.c b/drivers/media/platform/msm/cvp/hfi_response_handler.c
+index 0a5ced2b3b1e2..d3906903fb075 100755
+--- a/drivers/media/platform/msm/cvp/hfi_response_handler.c
++++ b/drivers/media/platform/msm/cvp/hfi_response_handler.c
+@@ -426,7 +426,7 @@ static struct msm_cvp_inst *cvp_get_inst_from_id(struct msm_cvp_core *core,
+ 			}
+ 		}
+ 
+-		inst = match ? inst : NULL;
++		inst = match && kref_get_unless_zero(&inst->kref) ? inst : NULL;
+ 		mutex_unlock(&core->lock);
+ 	} else {
+ 		if (core->state == CVP_CORE_UNINIT)
+@@ -535,7 +535,7 @@ static int hfi_process_session_cvp_msg(u32 device_id,
+ 	sess_msg = kmem_cache_alloc(cvp_driver->msg_cache, GFP_KERNEL);
+ 	if (sess_msg == NULL) {
+ 		dprintk(CVP_ERR, "%s runs out msg cache memory\n", __func__);
+-		return -ENOMEM;
++		goto error_no_mem;
+ 	}
+ 
+ 	memcpy(&sess_msg->pkt, pkt, get_msg_size());
+@@ -572,6 +572,7 @@ static int hfi_process_session_cvp_msg(u32 device_id,
+ #endif
+ 	info->response_type = HAL_NO_RESP;
+ 
++	cvp_put_inst(inst);
+ 	return 0;
+ 
+ error_handle_msg:
+@@ -581,6 +582,8 @@ static int hfi_process_session_cvp_msg(u32 device_id,
+ 	spin_unlock(&inst->session_queue.lock);
+ #endif
+ 	kmem_cache_free(cvp_driver->msg_cache, sess_msg);
++error_no_mem:
++	cvp_put_inst(inst);
+ 	return -ENOMEM;
+ }
+ 

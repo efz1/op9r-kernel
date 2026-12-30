@@ -1,0 +1,48 @@
+From 6327607f08e1554456dd2da52cd1686d9f140ed2 Mon Sep 17 00:00:00 2001
+From: Liao Chang <liaochang1@huawei.com>
+Date: Wed, 8 Apr 2026 09:02:01 -0400
+Subject: [PATCH 470/779] cpufreq: governor: Free dbs_data directly when
+ gov->init() fails
+
+[ Upstream commit 916f13884042f615cfbfc0b42cc68dadee826f2a ]
+
+Due to the kobject embedded in the dbs_data doest not has a release()
+method yet, it needs to use kfree() to free dbs_data directly when
+governor fails to allocate the tunner field of dbs_data.
+
+Signed-off-by: Liao Chang <liaochang1@huawei.com>
+Acked-by: Viresh Kumar <viresh.kumar@linaro.org>
+Signed-off-by: Rafael J. Wysocki <rafael.j.wysocki@intel.com>
+Stable-dep-of: 6dcf9d0064ce ("cpufreq: governor: fix double free in cpufreq_dbs_governor_init() error path")
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit e7bd85beb09be08fa924a56432bfe364218d4b56]
+[op9r-kernel: prerequisite of LineageOS commit eee0b6c9cfcc]
+---
+ drivers/cpufreq/cpufreq_governor.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/cpufreq/cpufreq_governor.c b/drivers/cpufreq/cpufreq_governor.c
+index a48801f0660a7..56f8640e8dab4 100644
+--- a/drivers/cpufreq/cpufreq_governor.c
++++ b/drivers/cpufreq/cpufreq_governor.c
+@@ -433,7 +433,7 @@ int cpufreq_dbs_governor_init(struct cpufreq_policy *policy)
+ 
+ 	ret = gov->init(dbs_data);
+ 	if (ret)
+-		goto free_policy_dbs_info;
++		goto free_dbs_data;
+ 
+ 	/*
+ 	 * The sampling interval should not be less than the transition latency
+@@ -467,6 +467,8 @@ int cpufreq_dbs_governor_init(struct cpufreq_policy *policy)
+ 	if (!have_governor_per_policy())
+ 		gov->gdbs_data = NULL;
+ 	gov->exit(dbs_data);
++
++free_dbs_data:
+ 	kfree(dbs_data);
+ 
+ free_policy_dbs_info:

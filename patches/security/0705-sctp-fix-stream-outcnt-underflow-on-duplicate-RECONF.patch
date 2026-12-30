@@ -1,0 +1,176 @@
+From dca4f50bea29aca8cfbdbfc7a68cc9d4fa5e7d80 Mon Sep 17 00:00:00 2001
+From: Jun Yang <junvyyang@tencent.com>
+Date: Mon, 24 Aug 2026 16:18:20 +0800
+Subject: [PATCH 705/779] sctp: fix stream->outcnt underflow on duplicate
+ RECONF responses
+
+commit 3faf13aff243ca9f78d08b1a2956ef5a6fc77b6e upstream.
+
+A cached RECONF chunk may contain more than one request parameter.  A
+duplicate response can therefore find and process the same ADD_OUT request
+again while another parameter is still outstanding, rolling back outcnt
+twice and possibly underflowing it.
+
+Track outstanding request types as bits and clear each bit after its first
+response.  Later responses for the same request are then ignored.
+
+Fixes: 11ae76e67a17 ("sctp: implement receiver-side procedures for the Reconf Response Parameter")
+Cc: stable@kernel.org
+Reported-by: TencentOS Corvus AI <corvus@tencent.com>
+Link: https://lore.kernel.org/netdev/20260730110225.37371-1-juny24602@gmail.com/
+Suggested-by: Xin Long <lucien.xin@gmail.com>
+Assisted-by: tencentos-corvus-ai:kimi-k3
+Signed-off-by: Jun Yang <junvyyang@tencent.com>
+Link: https://patch.msgid.link/20260824081832.98717-3-juny24602@gmail.com
+Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+[uli: identical logic; only context differs: 4.19 uses flex_array helpers
+ above shrink_out, has intl_enable/prsctp_enable bitfields in structs.h, and
+ sctp_stream_outq_migrate() kfree()s ->ext directly. macros/enum values reused
+ unchanged.]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit e16dca709ab707a81751b91371fed88beae2ecfd]
+---
+ include/net/sctp/structs.h |  2 +-
+ net/sctp/stream.c          | 39 +++++++++++++++++++++++++++-----------
+ 2 files changed, 29 insertions(+), 12 deletions(-)
+
+diff --git a/include/net/sctp/structs.h b/include/net/sctp/structs.h
+index d20043e206dd5..f75a73c1372aa 100644
+--- a/include/net/sctp/structs.h
++++ b/include/net/sctp/structs.h
+@@ -2066,7 +2066,7 @@ struct sctp_association {
+ 	     reconf_enable:1;
+ 
+ 	__u8 strreset_enable;
+-	__u8 strreset_outstanding; /* request param count on the fly */
++	__u8 strreset_outstanding; /* request param bitmask on the fly */
+ 
+ 	__u32 strreset_outseq; /* Update after receiving response */
+ 	__u32 strreset_inseq; /* Update after receiving request */
+diff --git a/net/sctp/stream.c b/net/sctp/stream.c
+index 8237cf2161073..88861d45194fc 100644
+--- a/net/sctp/stream.c
++++ b/net/sctp/stream.c
+@@ -37,6 +37,15 @@
+ #include <net/sctp/sm.h>
+ #include <net/sctp/stream_sched.h>
+ 
++#define SCTP_STRRESET_MASK(type) \
++	BIT(ntohs(type) - ntohs(SCTP_PARAM_RESET_OUT_REQUEST))
++#define SCTP_STRRESET_TEST(asoc, type) \
++	((asoc)->strreset_outstanding & SCTP_STRRESET_MASK(type))
++#define SCTP_STRRESET_SET(asoc, type) \
++	((asoc)->strreset_outstanding |= SCTP_STRRESET_MASK(type))
++#define SCTP_STRRESET_CLEAR(asoc, type) \
++	((asoc)->strreset_outstanding &= ~SCTP_STRRESET_MASK(type))
++
+ static struct flex_array *fa_alloc(size_t elem_size, size_t elem_count,
+ 				   gfp_t gfp)
+ {
+@@ -469,7 +478,10 @@ int sctp_send_reset_streams(struct sctp_association *asoc,
+ 		goto out;
+ 	}
+ 
+-	asoc->strreset_outstanding = out + in;
++	if (out)
++		SCTP_STRRESET_SET(asoc, SCTP_PARAM_RESET_OUT_REQUEST);
++	if (in)
++		SCTP_STRRESET_SET(asoc, SCTP_PARAM_RESET_IN_REQUEST);
+ 
+ out:
+ 	return retval;
+@@ -514,7 +526,7 @@ int sctp_send_reset_assoc(struct sctp_association *asoc)
+ 		return retval;
+ 	}
+ 
+-	asoc->strreset_outstanding = 1;
++	SCTP_STRRESET_SET(asoc, SCTP_PARAM_RESET_TSN_REQUEST);
+ 
+ 	return 0;
+ }
+@@ -573,7 +585,10 @@ int sctp_send_add_streams(struct sctp_association *asoc,
+ 
+ 	stream->outcnt = outcnt;
+ 
+-	asoc->strreset_outstanding = !!out + !!in;
++	if (out)
++		SCTP_STRRESET_SET(asoc, SCTP_PARAM_RESET_ADD_OUT_STREAMS);
++	if (in)
++		SCTP_STRRESET_SET(asoc, SCTP_PARAM_RESET_ADD_IN_STREAMS);
+ 
+ out:
+ 	return retval;
+@@ -663,13 +678,14 @@ struct sctp_chunk *sctp_process_strreset_outreq(
+ 	if (asoc->strreset_chunk) {
+ 		if (!sctp_chunk_lookup_strreset_param(
+ 				asoc, outreq->response_seq,
+-				SCTP_PARAM_RESET_IN_REQUEST, true)) {
++				SCTP_PARAM_RESET_IN_REQUEST, true) ||
++		    !SCTP_STRRESET_TEST(asoc, SCTP_PARAM_RESET_IN_REQUEST)) {
+ 			/* same process with outstanding isn't 0 */
+ 			result = SCTP_STRRESET_ERR_IN_PROGRESS;
+ 			goto out;
+ 		}
+ 
+-		asoc->strreset_outstanding--;
++		SCTP_STRRESET_CLEAR(asoc, SCTP_PARAM_RESET_IN_REQUEST);
+ 		asoc->strreset_outseq++;
+ 
+ 		if (!asoc->strreset_outstanding) {
+@@ -768,7 +784,7 @@ struct sctp_chunk *sctp_process_strreset_inreq(
+ 			SCTP_SO(stream, i)->state = SCTP_STREAM_CLOSED;
+ 
+ 	asoc->strreset_chunk = chunk;
+-	asoc->strreset_outstanding = 1;
++	SCTP_STRRESET_SET(asoc, SCTP_PARAM_RESET_OUT_REQUEST);
+ 	sctp_chunk_hold(asoc->strreset_chunk);
+ 
+ 	result = SCTP_STRRESET_PERFORMED;
+@@ -915,13 +931,14 @@ struct sctp_chunk *sctp_process_strreset_addstrm_out(
+ 
+ 	if (asoc->strreset_chunk) {
+ 		if (!sctp_chunk_lookup_strreset_param(
+-			asoc, 0, SCTP_PARAM_RESET_ADD_IN_STREAMS, false)) {
++			asoc, 0, SCTP_PARAM_RESET_ADD_IN_STREAMS, false) ||
++		    !SCTP_STRRESET_TEST(asoc, SCTP_PARAM_RESET_ADD_IN_STREAMS)) {
+ 			/* same process with outstanding isn't 0 */
+ 			result = SCTP_STRRESET_ERR_IN_PROGRESS;
+ 			goto out;
+ 		}
+ 
+-		asoc->strreset_outstanding--;
++		SCTP_STRRESET_CLEAR(asoc, SCTP_PARAM_RESET_ADD_IN_STREAMS);
+ 		asoc->strreset_outseq++;
+ 
+ 		if (!asoc->strreset_outstanding) {
+@@ -998,7 +1015,7 @@ struct sctp_chunk *sctp_process_strreset_addstrm_in(
+ 		goto out;
+ 
+ 	asoc->strreset_chunk = chunk;
+-	asoc->strreset_outstanding = 1;
++	SCTP_STRRESET_SET(asoc, SCTP_PARAM_RESET_ADD_OUT_STREAMS);
+ 	sctp_chunk_hold(asoc->strreset_chunk);
+ 
+ 	stream->outcnt = outcnt;
+@@ -1028,7 +1045,7 @@ struct sctp_chunk *sctp_process_strreset_resp(
+ 
+ 	req = sctp_chunk_lookup_strreset_param(asoc, resp->response_seq, 0,
+ 					       true);
+-	if (!req)
++	if (!req || !SCTP_STRRESET_TEST(asoc, req->type))
+ 		return NULL;
+ 
+ 	result = ntohl(resp->result);
+@@ -1178,7 +1195,7 @@ struct sctp_chunk *sctp_process_strreset_resp(
+ 			nums, 0, GFP_ATOMIC);
+ 	}
+ 
+-	asoc->strreset_outstanding--;
++	SCTP_STRRESET_CLEAR(asoc, req->type);
+ 	asoc->strreset_outseq++;
+ 
+ 	/* remove everything for this reconf request */

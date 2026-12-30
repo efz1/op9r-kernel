@@ -1,0 +1,83 @@
+From e683a9d0cdafa91dea14c9d02edda43680bf5d43 Mon Sep 17 00:00:00 2001
+From: op9r-kernel security backport <security@op9r-kernel.invalid>
+Date: Tue, 29 Dec 2026 09:55:47 -0400
+Subject: [PATCH 779/779] f2fs: use f2fs_err()/f2fs_warn() instead of the
+ removed f2fs_msg()
+
+Several backported f2fs fixes still used f2fs_msg(), which this 4.19 tree
+no longer declares (it was replaced by f2fs_err()/f2fs_warn()/f2fs_info()).
+
+[op9r-kernel: 4.19 adaptation for the f2fs fixes of LineageOS android_kernel_oneplus_sm8250]
+---
+ fs/f2fs/checkpoint.c | 3 +--
+ fs/f2fs/inode.c      | 6 ++----
+ fs/f2fs/namei.c      | 3 +--
+ fs/f2fs/node.c       | 3 +--
+ 4 files changed, 5 insertions(+), 10 deletions(-)
+
+diff --git a/fs/f2fs/checkpoint.c b/fs/f2fs/checkpoint.c
+index bd1afbd62c1a4..6f970b74f68c0 100755
+--- a/fs/f2fs/checkpoint.c
++++ b/fs/f2fs/checkpoint.c
+@@ -720,8 +720,7 @@ int f2fs_recover_orphan_inodes(struct f2fs_sb_info *sbi)
+ 		orphan_blk = (struct f2fs_orphan_block *)page_address(page);
+ 		entry_count = le32_to_cpu(orphan_blk->entry_count);
+ 		if (entry_count > F2FS_ORPHANS_PER_BLOCK) {
+-			f2fs_msg(sbi->sb, KERN_ERR,
+-				 "invalid orphan inode entry count %u",
++			f2fs_err(sbi, "invalid orphan inode entry count %u",
+ 				 entry_count);
+ 			set_sbi_flag(sbi, SBI_NEED_FSCK);
+ 			err = -EFSCORRUPTED;
+diff --git a/fs/f2fs/inode.c b/fs/f2fs/inode.c
+index 4e83588b422ce..d200a9bf08ff3 100644
+--- a/fs/f2fs/inode.c
++++ b/fs/f2fs/inode.c
+@@ -224,8 +224,7 @@ static bool sanity_check_inode(struct inode *inode, struct page *node_page)
+ 
+ 	if (ino_of_node(node_page) == fi->i_xattr_nid) {
+ 		set_sbi_flag(sbi, SBI_NEED_FSCK);
+-		f2fs_msg(sbi->sb, KERN_WARNING,
+-			"%s: corrupted inode i_ino=%lx, xnid=%x, run fsck to fix.",
++		f2fs_warn(sbi, "%s: corrupted inode i_ino=%lx, xnid=%x, run fsck to fix.",
+ 			__func__, inode->i_ino, fi->i_xattr_nid);
+ 		return false;
+ 	}
+@@ -775,8 +774,7 @@ void f2fs_evict_inode(struct inode *inode)
+ 		 * avoid triggering later f2fs_bug_on().
+ 		 */
+ 		if (is_inode_flag_set(inode, FI_DIRTY_INODE)) {
+-			f2fs_msg(sbi->sb, KERN_WARNING,
+-				"f2fs_evict_inode: inode is dirty, ino:%lu",
++			f2fs_warn(sbi, "f2fs_evict_inode: inode is dirty, ino:%lu",
+ 				inode->i_ino);
+ 			f2fs_inode_synced(inode);
+ 			set_sbi_flag(sbi, SBI_NEED_FSCK);
+diff --git a/fs/f2fs/namei.c b/fs/f2fs/namei.c
+index 322636b5812e3..f0fdaa34a573a 100755
+--- a/fs/f2fs/namei.c
++++ b/fs/f2fs/namei.c
+@@ -608,8 +608,7 @@ static int f2fs_unlink(struct inode *dir, struct dentry *dentry)
+ 	}
+ 
+ 	if (unlikely(inode->i_nlink == 0)) {
+-		f2fs_msg(inode->i_sb, KERN_WARNING,
+-			 "%s: inode (ino=%lx) has zero i_nlink",
++		f2fs_warn(F2FS_I_SB(inode), "%s: inode (ino=%lx) has zero i_nlink",
+ 			 __func__, inode->i_ino);
+ 		err = -EFSCORRUPTED;
+ 		set_sbi_flag(F2FS_I_SB(inode), SBI_NEED_FSCK);
+diff --git a/fs/f2fs/node.c b/fs/f2fs/node.c
+index 91e93a0b86e79..e057bab4bf4db 100755
+--- a/fs/f2fs/node.c
++++ b/fs/f2fs/node.c
+@@ -773,8 +773,7 @@ int f2fs_get_dnode_of_data(struct dnode_of_data *dn, pgoff_t index, int mode)
+ 
+ 		if (nids[i] && nids[i] == dn->inode->i_ino) {
+ 			err = -EFSCORRUPTED;
+-			f2fs_msg(sbi->sb, KERN_ERR,
+-				"inode mapping table is corrupted, run fsck to fix it, "
++			f2fs_err(sbi, "inode mapping table is corrupted, run fsck to fix it, "
+ 				"ino:%lu, nid:%u, level:%d, offset:%d",
+ 				dn->inode->i_ino, nids[i], level, offset[level]);
+ 			set_sbi_flag(sbi, SBI_NEED_FSCK);

@@ -1,0 +1,47 @@
+From 6255a7569c58e2c38c94069d653cce3939406f57 Mon Sep 17 00:00:00 2001
+From: David Herrmann <dh.herrmann@gmail.com>
+Date: Tue, 15 Jan 2019 14:42:16 +0100
+Subject: [PATCH 282/779] UPSTREAM: net/ipv6/udp_tunnel: prefer
+ SO_BINDTOIFINDEX over SO_BINDTODEVICE
+
+The udp-tunnel setup allows binding sockets to a network device. Prefer
+the new SO_BINDTOIFINDEX to avoid temporarily resolving the device-name
+just to look it up in the ioctl again.
+
+Reviewed-by: Tom Gundersen <teg@jklm.no>
+Change-Id: Ib7cd56502557a73ab4d155c5cca220567ea7b7fb
+Signed-off-by: David Herrmann <dh.herrmann@gmail.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 3d9a64f3359e90fddf7c70cd0544ece07141002d]
+[op9r-kernel: prerequisite of LineageOS commit 53ab34a74f9b]
+---
+ net/ipv6/ip6_udp_tunnel.c | 15 +++------------
+ 1 file changed, 3 insertions(+), 12 deletions(-)
+
+diff --git a/net/ipv6/ip6_udp_tunnel.c b/net/ipv6/ip6_udp_tunnel.c
+index ad1a9ccd4b44a..25430c991cea3 100644
+--- a/net/ipv6/ip6_udp_tunnel.c
++++ b/net/ipv6/ip6_udp_tunnel.c
+@@ -32,18 +32,9 @@ int udp_sock_create6(struct net *net, struct udp_port_cfg *cfg,
+ 			goto error;
+ 	}
+ 	if (cfg->bind_ifindex) {
+-		struct net_device *dev;
+-
+-		dev = dev_get_by_index(net, cfg->bind_ifindex);
+-		if (!dev) {
+-			err = -ENODEV;
+-			goto error;
+-		}
+-
+-		err = kernel_setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE,
+-					dev->name, strlen(dev->name) + 1);
+-		dev_put(dev);
+-
++		err = kernel_setsockopt(sock, SOL_SOCKET, SO_BINDTOIFINDEX,
++					(void *)&cfg->bind_ifindex,
++					sizeof(cfg->bind_ifindex));
+ 		if (err < 0)
+ 			goto error;
+ 	}

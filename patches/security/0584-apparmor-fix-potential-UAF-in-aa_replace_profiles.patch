@@ -1,0 +1,56 @@
+From e81f1839622c7943c2cf6431a7b15c5c9a6dabc3 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Maxime=20B=C3=A9lair?= <maxime.belair@canonical.com>
+Date: Wed, 18 Feb 2026 10:27:34 +0100
+Subject: [PATCH 584/779] apparmor: fix potential UAF in aa_replace_profiles
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+[ Upstream commit 7b42f95813dc9ceb6bda35afcf914630909a19f9 ]
+
+The function aa_replace_profiles was accessing udata->size after calling
+aa_put_loaddata(udata), causing a potential UAF.
+
+Fixed this by saving the size to a local variable before dropping the
+reference.
+
+Fixes: 5ac8c355ae001 ("apparmor: allow introspecting the loaded policy pre internal transform")
+Reviewed-by: Georgia Garcia <georgia.garcia@canonical.com>
+Signed-off-by: Maxime Belair <maxime.belair@canonical.com>
+Signed-off-by: John Johansen <john.johansen@canonical.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit f228dd1c1197ce64d33526ac986b801ee69f5287]
+---
+ security/apparmor/policy.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/security/apparmor/policy.c b/security/apparmor/policy.c
+index dc80972e815c2..61cc2d65434eb 100644
+--- a/security/apparmor/policy.c
++++ b/security/apparmor/policy.c
+@@ -899,6 +899,7 @@ ssize_t aa_replace_profiles(struct aa_ns *policy_ns, struct aa_label *label,
+ 	struct aa_loaddata *rawdata_ent;
+ 	const char *op;
+ 	ssize_t count, error;
++	ssize_t udata_sz;
+ 	LIST_HEAD(lh);
+ 
+ 	op = mask & AA_MAY_REPLACE_POLICY ? OP_PROF_REPL : OP_PROF_LOAD;
+@@ -1079,12 +1080,14 @@ ssize_t aa_replace_profiles(struct aa_ns *policy_ns, struct aa_label *label,
+ 	mutex_unlock(&ns->lock);
+ 
+ out:
++	udata_sz = udata->size;
++
+ 	aa_put_ns(ns);
+ 	aa_put_loaddata(udata);
+ 
+ 	if (error)
+ 		return error;
+-	return udata->size;
++	return udata_sz;
+ 
+ fail_lock:
+ 	mutex_unlock(&ns->lock);

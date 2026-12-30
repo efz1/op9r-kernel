@@ -1,0 +1,74 @@
+From 5d476b689d9eaac4c281cccf84d9783812c923c6 Mon Sep 17 00:00:00 2001
+From: Mukesh Ojha <mukesh.ojha@oss.qualcomm.com>
+Date: Thu, 16 Jul 2026 13:46:01 +0530
+Subject: [PATCH 769/779] firmware_loader: do not queue completed sysfs
+ fallback requests
+
+[ Upstream commit b48373c901951fad1a26bd7c33ad91172b3945b5 ]
+
+fw_load_sysfs_fallback() calls device_add() before adding the fw_priv to
+pending_fw_head. device_add() publishes the fallback loading interface, so
+a userspace helper which discovers the device by scanning sysfs can write 0
+to the loading attribute and complete the request before it is queued as
+pending.
+
+In that interleaving firmware_loading_store() calls fw_state_done() while
+pending_list still points to itself, so it cannot remove an entry from
+pending_fw_head. The subsequent unconditional list_add() then queues an
+already-completed fw_priv. Once the request is released, pending_fw_head
+can retain a pointer to freed memory and the next fallback request can
+fault while validating the list.
+
+Only in-flight fallback requests need suspend or reboot abort handling. If
+the request is already DONE after device_add(), return success from the
+fallback path without sending another uevent, waiting again, or queueing it
+as pending. This preserves the invariant that pending_fw_head contains only
+active fallback requests.
+
+Fixes: 75d95e2e39b2 ("firmware_loader: fix use-after-free in firmware_fallback_sysfs")
+Signed-off-by: Mukesh Ojha <mukesh.ojha@oss.qualcomm.com>
+Link: https://patch.msgid.link/20260716081601.1674470-1-mukesh.ojha@oss.qualcomm.com
+Signed-off-by: Danilo Krummrich <dakr@kernel.org>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[uli: use fw_sysfs_done() instead of the newer fw_state_is_done() helper,
+ which does not exist in 4.19; the rest of the hunk is identical.]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+Adapted to the 4.19 fw_load_sysfs_fallback(), which has no
+fw_state_is_aborted() re-check here; the done check jumps to the new
+"out:" label that runs device_del().
+
+[op9r-kernel: hand-port of LineageOS android_kernel_oneplus_sm8250 commit 0a2183de6f944a085fbb6851bb43a0c977ac6bc7]
+---
+ drivers/base/firmware_loader/fallback.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/drivers/base/firmware_loader/fallback.c b/drivers/base/firmware_loader/fallback.c
+index b09b963eb5194..9772db7fc518f 100755
+--- a/drivers/base/firmware_loader/fallback.c
++++ b/drivers/base/firmware_loader/fallback.c
+@@ -563,6 +563,14 @@ static int fw_load_sysfs_fallback(struct fw_sysfs *fw_sysfs,
+ 	}
+ 
+ 	mutex_lock(&fw_lock);
++	/*
++	 * device_add() exposes the loading interface before pending_list is
++	 * linked into pending_fw_head, so fw_state_done() may run first.
++	 */
++	if (fw_sysfs_done(fw_priv)) {
++		mutex_unlock(&fw_lock);
++		goto out;
++	}
+ 	list_add(&fw_priv->pending_list, &pending_fw_head);
+ 	mutex_unlock(&fw_lock);
+ 
+@@ -598,6 +606,7 @@ static int fw_load_sysfs_fallback(struct fw_sysfs *fw_sysfs,
+ 	} else if (fw_priv->is_paged_buf && !fw_priv->data)
+ 		retval = -ENOMEM;
+ 
++out:
+ 	device_del(f_dev);
+ err_put_dev:
+ 	put_device(f_dev);

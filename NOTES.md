@@ -111,3 +111,19 @@ Upshot for the monthly release: BakaSU sets a floor on SUSFS (it needs at least 
 API BakaSU calls), and the two should stay a matched pair. The build fails loudly at compile time
 when they do not -- that failure is the signal, which is why there is no separate pre-check. Pin
 `KSU_REF` and the NonGKI commits in `config/inputs.lock` to freeze a known-good pairing.
+
+## Security backport series (patches/security)
+
+The stock tree's last security fixes are from May 2024. `patches/security/` carries 808
+patches from LineageOS `android_kernel_oneplus_sm8250` (same SoC/family, still maintained) --
+578 of them in the HIGH relevance class (UAF/OOB/refcount/race fixes from 2024-2026), the rest
+medium/low fixes and the prerequisites they need. The series is applied right after the pristine
+export (step 1b of `10_build.sh`, `scripts/apply_security_patches.sh`) with strict `git apply`;
+the manifest `patches/security/series.txt` lists class + LineageOS commit for every patch.
+
+Method and the list of things deliberately left out (SPF reverts, the Cortex-A77/X1 TLBI erratum
+CVE-2025-10263 whose applicability to Qualcomm's custom cores is unconfirmed, lzo safe compress,
+BPF verifier work behind the Android unprivileged-BPF ban) are in `patches/security/README.md`.
+The SUSFS patch still applies on the patched tree with only the two known rejects
+(`fs/namespace.c`, `fs/notify/fdinfo.c`) that `patches/susfs_fixed.patch` repairs, so the
+build flow is unchanged.

@@ -1,0 +1,98 @@
+From 9ca81a68bfb4bb8aa370c84283289d6fa0df8819 Mon Sep 17 00:00:00 2001
+From: Joerg Roedel <jroedel@suse.de>
+Date: Wed, 28 Nov 2018 13:35:24 +0100
+Subject: [PATCH 491/779] UPSTREAM: iommu: Introduce wrappers around
+ dev->iommu_fwspec
+
+These wrappers will be used to easily change the location of
+the field later when all users are converted.
+
+Change-Id: I53f35b603316522cfdf534c2bdc628676afaef88
+Signed-off-by: Joerg Roedel <jroedel@suse.de>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit cd86e3d1c58de388fece571e227cb40a3c1a0ee5]
+---
+ drivers/iommu/iommu.c | 14 +++++++-------
+ include/linux/iommu.h | 11 +++++++++++
+ 2 files changed, 18 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/iommu/iommu.c b/drivers/iommu/iommu.c
+index c732f1f50b0ba..cad91ca3a1dfb 100644
+--- a/drivers/iommu/iommu.c
++++ b/drivers/iommu/iommu.c
+@@ -2072,7 +2072,7 @@ const struct iommu_ops *iommu_ops_from_fwnode(struct fwnode_handle *fwnode)
+ int iommu_fwspec_init(struct device *dev, struct fwnode_handle *iommu_fwnode,
+ 		      const struct iommu_ops *ops)
+ {
+-	struct iommu_fwspec *fwspec = dev->iommu_fwspec;
++	struct iommu_fwspec *fwspec = dev_iommu_fwspec_get(dev);
+ 
+ 	if (fwspec)
+ 		return ops == fwspec->ops ? 0 : -EINVAL;
+@@ -2084,26 +2084,26 @@ int iommu_fwspec_init(struct device *dev, struct fwnode_handle *iommu_fwnode,
+ 	of_node_get(to_of_node(iommu_fwnode));
+ 	fwspec->iommu_fwnode = iommu_fwnode;
+ 	fwspec->ops = ops;
+-	dev->iommu_fwspec = fwspec;
++	dev_iommu_fwspec_set(dev, fwspec);
+ 	return 0;
+ }
+ EXPORT_SYMBOL_GPL(iommu_fwspec_init);
+ 
+ void iommu_fwspec_free(struct device *dev)
+ {
+-	struct iommu_fwspec *fwspec = dev->iommu_fwspec;
++	struct iommu_fwspec *fwspec = dev_iommu_fwspec_get(dev);
+ 
+ 	if (fwspec) {
+ 		fwnode_handle_put(fwspec->iommu_fwnode);
+ 		kfree(fwspec);
+-		dev->iommu_fwspec = NULL;
++		dev_iommu_fwspec_set(dev, NULL);
+ 	}
+ }
+ EXPORT_SYMBOL_GPL(iommu_fwspec_free);
+ 
+ int iommu_fwspec_add_ids(struct device *dev, u32 *ids, int num_ids)
+ {
+-	struct iommu_fwspec *fwspec = dev->iommu_fwspec;
++	struct iommu_fwspec *fwspec = dev_iommu_fwspec_get(dev);
+ 	size_t size;
+ 	int i;
+ 
+@@ -2112,11 +2112,11 @@ int iommu_fwspec_add_ids(struct device *dev, u32 *ids, int num_ids)
+ 
+ 	size = offsetof(struct iommu_fwspec, ids[fwspec->num_ids + num_ids]);
+ 	if (size > sizeof(*fwspec)) {
+-		fwspec = krealloc(dev->iommu_fwspec, size, GFP_KERNEL);
++		fwspec = krealloc(fwspec, size, GFP_KERNEL);
+ 		if (!fwspec)
+ 			return -ENOMEM;
+ 
+-		dev->iommu_fwspec = fwspec;
++		dev_iommu_fwspec_set(dev, fwspec);
+ 	}
+ 
+ 	for (i = 0; i < num_ids; i++)
+diff --git a/include/linux/iommu.h b/include/linux/iommu.h
+index 76717e91f2524..c99bcae3598d8 100644
+--- a/include/linux/iommu.h
++++ b/include/linux/iommu.h
+@@ -520,6 +520,17 @@ const struct iommu_ops *iommu_ops_from_fwnode(struct fwnode_handle *fwnode);
+ int iommu_fwspec_get_id(struct device *dev, u32 *id);
+ int iommu_is_available(struct device *dev);
+ 
++static inline struct iommu_fwspec *dev_iommu_fwspec_get(struct device *dev)
++{
++	return dev->iommu_fwspec;
++}
++
++static inline void dev_iommu_fwspec_set(struct device *dev,
++					struct iommu_fwspec *fwspec)
++{
++	dev->iommu_fwspec = fwspec;
++}
++
+ #else /* CONFIG_IOMMU_API */
+ 
+ struct iommu_ops {};

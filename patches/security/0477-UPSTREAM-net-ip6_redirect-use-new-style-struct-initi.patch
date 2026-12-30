@@ -1,0 +1,51 @@
+From 9a476dd8270f2eccc755b5736f3488138b38b991 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Maciej=20=C5=BBenczykowski?= <maze@google.com>
+Date: Sat, 29 Sep 2018 23:44:48 -0700
+Subject: [PATCH 477/779] UPSTREAM: net: ip6_redirect() - use new style struct
+ initializer instead of memset
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+(allows for better compiler optimization)
+
+Change-Id: I18871af41d02e23b35dc3c3d0bd7f890f8bb4014
+Signed-off-by: Maciej Zenczykowski <maze@google.com>
+Reviewed-by: David Ahern <dsahern@gmail.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit ca098cb2c032b998ac317096bcaffb4351190dde]
+---
+ net/ipv6/route.c | 19 +++++++++----------
+ 1 file changed, 9 insertions(+), 10 deletions(-)
+
+diff --git a/net/ipv6/route.c b/net/ipv6/route.c
+index 7693b93025949..8c82defd2063d 100644
+--- a/net/ipv6/route.c
++++ b/net/ipv6/route.c
+@@ -2600,16 +2600,15 @@ void ip6_redirect(struct sk_buff *skb, struct net *net, int oif, u32 mark,
+ {
+ 	const struct ipv6hdr *iph = (struct ipv6hdr *) skb->data;
+ 	struct dst_entry *dst;
+-	struct flowi6 fl6;
+-
+-	memset(&fl6, 0, sizeof(fl6));
+-	fl6.flowi6_iif = LOOPBACK_IFINDEX;
+-	fl6.flowi6_oif = oif;
+-	fl6.flowi6_mark = mark;
+-	fl6.daddr = iph->daddr;
+-	fl6.saddr = iph->saddr;
+-	fl6.flowlabel = ip6_flowinfo(iph);
+-	fl6.flowi6_uid = uid;
++	struct flowi6 fl6 = {
++		.flowi6_iif = LOOPBACK_IFINDEX,
++		.flowi6_oif = oif,
++		.flowi6_mark = mark,
++		.daddr = iph->daddr,
++		.saddr = iph->saddr,
++		.flowlabel = ip6_flowinfo(iph),
++		.flowi6_uid = uid,
++	};
+ 
+ 	dst = ip6_route_redirect(net, &fl6, skb, &ipv6_hdr(skb)->saddr);
+ 	rt6_do_redirect(dst, NULL, skb);

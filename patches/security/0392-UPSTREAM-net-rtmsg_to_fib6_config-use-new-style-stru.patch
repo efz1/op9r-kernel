@@ -1,0 +1,65 @@
+From 7e8c020cbf7fe2ded96e7911c6769a4e3c970c44 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Maciej=20=C5=BBenczykowski?= <maze@google.com>
+Date: Sat, 29 Sep 2018 23:44:52 -0700
+Subject: [PATCH 392/779] UPSTREAM: net: rtmsg_to_fib6_config() - use new style
+ struct initializer instead of memset
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+(allows for better compiler optimization)
+
+Change-Id: I20dc3c8e48b89c614a505ae5482981a81b50752f
+Signed-off-by: Maciej Zenczykowski <maze@google.com>
+Reviewed-by: David Ahern <dsahern@gmail.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit ee86d8a0c6185aa0c647cba8f0580fdf478a6ad4]
+---
+ net/ipv6/route.c | 32 ++++++++++++++++----------------
+ 1 file changed, 16 insertions(+), 16 deletions(-)
+
+diff --git a/net/ipv6/route.c b/net/ipv6/route.c
+index 0bbc090f2da4f..4b7d49e9b2536 100644
+--- a/net/ipv6/route.c
++++ b/net/ipv6/route.c
+@@ -3671,23 +3671,23 @@ static void rtmsg_to_fib6_config(struct net *net,
+ 				 struct in6_rtmsg *rtmsg,
+ 				 struct fib6_config *cfg)
+ {
+-	memset(cfg, 0, sizeof(*cfg));
++	*cfg = (struct fib6_config){
++		.fc_table = l3mdev_fib_table_by_index(net, rtmsg->rtmsg_ifindex) ?
++			 : RT6_TABLE_MAIN,
++		.fc_ifindex = rtmsg->rtmsg_ifindex,
++		.fc_metric = rtmsg->rtmsg_metric,
++		.fc_expires = rtmsg->rtmsg_info,
++		.fc_dst_len = rtmsg->rtmsg_dst_len,
++		.fc_src_len = rtmsg->rtmsg_src_len,
++		.fc_flags = rtmsg->rtmsg_flags,
++		.fc_type = rtmsg->rtmsg_type,
++
++		.fc_nlinfo.nl_net = net,
+ 
+-	cfg->fc_table = l3mdev_fib_table_by_index(net, rtmsg->rtmsg_ifindex) ?
+-			 : RT6_TABLE_MAIN;
+-	cfg->fc_ifindex = rtmsg->rtmsg_ifindex;
+-	cfg->fc_metric = rtmsg->rtmsg_metric;
+-	cfg->fc_expires = rtmsg->rtmsg_info;
+-	cfg->fc_dst_len = rtmsg->rtmsg_dst_len;
+-	cfg->fc_src_len = rtmsg->rtmsg_src_len;
+-	cfg->fc_flags = rtmsg->rtmsg_flags;
+-	cfg->fc_type = rtmsg->rtmsg_type;
+-
+-	cfg->fc_nlinfo.nl_net = net;
+-
+-	cfg->fc_dst = rtmsg->rtmsg_dst;
+-	cfg->fc_src = rtmsg->rtmsg_src;
+-	cfg->fc_gateway = rtmsg->rtmsg_gateway;
++		.fc_dst = rtmsg->rtmsg_dst,
++		.fc_src = rtmsg->rtmsg_src,
++		.fc_gateway = rtmsg->rtmsg_gateway,
++	};
+ }
+ 
+ int ipv6_route_ioctl(struct net *net, unsigned int cmd, void __user *arg)

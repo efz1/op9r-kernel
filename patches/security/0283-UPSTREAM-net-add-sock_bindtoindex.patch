@@ -1,0 +1,114 @@
+From e0f9f8e10f49975ec7ed84beb73feeddfb593918 Mon Sep 17 00:00:00 2001
+From: Christoph Hellwig <hch@lst.de>
+Date: Thu, 28 May 2020 07:12:13 +0200
+Subject: [PATCH 283/779] UPSTREAM: net: add sock_bindtoindex
+
+Add a helper to directly set the SO_BINDTOIFINDEX sockopt from kernel
+space without going through a fake uaccess.
+
+Change-Id: Idb5a895062810cb89b3b7dca8a774b8b2c6161d5
+Signed-off-by: Christoph Hellwig <hch@lst.de>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 9bd45533afb3422326fa0bf1cc812bff5faf0309]
+[op9r-kernel: prerequisite of LineageOS commit 53ab34a74f9b]
+---
+ include/net/sock.h        |  1 +
+ net/core/sock.c           | 21 +++++++++++++++------
+ net/ipv4/udp_tunnel.c     |  4 +---
+ net/ipv6/ip6_udp_tunnel.c |  4 +---
+ 4 files changed, 18 insertions(+), 12 deletions(-)
+
+diff --git a/include/net/sock.h b/include/net/sock.h
+index f1c500e6348f0..201757400817e 100755
+--- a/include/net/sock.h
++++ b/include/net/sock.h
+@@ -2610,4 +2610,5 @@ static inline bool sk_dev_equal_l3scope(struct sock *sk, int dif)
+ 	return false;
+ }
+ 
++int sock_bindtoindex(struct sock *sk, int ifindex);
+ #endif	/* _SOCK_H */
+diff --git a/net/core/sock.c b/net/core/sock.c
+index 0c59dbca3c14a..c6ee2ce525afb 100644
+--- a/net/core/sock.c
++++ b/net/core/sock.c
+@@ -520,7 +520,7 @@ struct dst_entry *sk_dst_check(struct sock *sk, u32 cookie)
+ }
+ EXPORT_SYMBOL(sk_dst_check);
+ 
+-static int sock_setbindtodevice_locked(struct sock *sk, int ifindex)
++static int sock_bindtoindex_locked(struct sock *sk, int ifindex)
+ {
+ 	int ret = -ENOPROTOOPT;
+ #ifdef CONFIG_NETDEVICES
+@@ -548,6 +548,18 @@ static int sock_setbindtodevice_locked(struct sock *sk, int ifindex)
+ 	return ret;
+ }
+ 
++int sock_bindtoindex(struct sock *sk, int ifindex)
++{
++	int ret;
++
++	lock_sock(sk);
++	ret = sock_bindtoindex_locked(sk, ifindex);
++	release_sock(sk);
++
++	return ret;
++}
++EXPORT_SYMBOL(sock_bindtoindex);
++
+ static int sock_setbindtodevice(struct sock *sk, char __user *optval,
+ 				int optlen)
+ {
+@@ -593,10 +605,7 @@ static int sock_setbindtodevice(struct sock *sk, char __user *optval,
+ 			goto out;
+ 	}
+ 
+-	lock_sock(sk);
+-	ret = sock_setbindtodevice_locked(sk, index);
+-	release_sock(sk);
+-
++	return sock_bindtoindex(sk, index);
+ out:
+ #endif
+ 
+@@ -1074,7 +1083,7 @@ int sock_setsockopt(struct socket *sock, int level, int optname,
+ 		break;
+ 
+ 	case SO_BINDTOIFINDEX:
+-		ret = sock_setbindtodevice_locked(sk, val);
++		ret = sock_bindtoindex_locked(sk, val);
+ 		break;
+ 
+ 	default:
+diff --git a/net/ipv4/udp_tunnel.c b/net/ipv4/udp_tunnel.c
+index 801c7c6f9cc45..7872bbcfe5df2 100644
+--- a/net/ipv4/udp_tunnel.c
++++ b/net/ipv4/udp_tunnel.c
+@@ -21,9 +21,7 @@ int udp_sock_create4(struct net *net, struct udp_port_cfg *cfg,
+ 		goto error;
+ 
+ 	if (cfg->bind_ifindex) {
+-		err = kernel_setsockopt(sock, SOL_SOCKET, SO_BINDTOIFINDEX,
+-					(void *)&cfg->bind_ifindex,
+-					sizeof(cfg->bind_ifindex));
++		err = sock_bindtoindex(sock->sk, cfg->bind_ifindex);
+ 		if (err < 0)
+ 			goto error;
+ 	}
+diff --git a/net/ipv6/ip6_udp_tunnel.c b/net/ipv6/ip6_udp_tunnel.c
+index 25430c991cea3..f80249105e9e2 100644
+--- a/net/ipv6/ip6_udp_tunnel.c
++++ b/net/ipv6/ip6_udp_tunnel.c
+@@ -32,9 +32,7 @@ int udp_sock_create6(struct net *net, struct udp_port_cfg *cfg,
+ 			goto error;
+ 	}
+ 	if (cfg->bind_ifindex) {
+-		err = kernel_setsockopt(sock, SOL_SOCKET, SO_BINDTOIFINDEX,
+-					(void *)&cfg->bind_ifindex,
+-					sizeof(cfg->bind_ifindex));
++		err = sock_bindtoindex(sock->sk, cfg->bind_ifindex);
+ 		if (err < 0)
+ 			goto error;
+ 	}

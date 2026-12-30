@@ -1,0 +1,41 @@
+From a24eb736ede8dcaee439b7c2ed765f12301923e0 Mon Sep 17 00:00:00 2001
+From: Myungho Jung <mhjungk@gmail.com>
+Date: Wed, 21 Nov 2018 15:18:30 -0800
+Subject: [PATCH 739/779] UPSTREAM: fuse: Add bad inode check in
+ fuse_destroy_inode()
+
+make_bad_inode() sets inode->i_mode to S_IFREG if I/O error is detected
+in fuse_do_getattr()/fuse_do_setattr(). If the inode is not a regular
+file, write_files and queued_writes in fuse_inode are not initialized
+and have NULL or invalid pointers written by other members in a union.
+So, list_empty() returns false in fuse_destroy_inode(). Add
+is_bad_inode() to check if make_bad_inode() was called.
+
+Reported-by: syzbot+b9c89b84423073226299@syzkaller.appspotmail.com
+Fixes: ab2257e9941b ("fuse: reduce size of struct fuse_inode")
+Change-Id: Ie2ddcaeb2fea94b9b917660371aac93bf2fc0a21
+Signed-off-by: Myungho Jung <mhjungk@gmail.com>
+Signed-off-by: Miklos Szeredi <mszeredi@redhat.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 34d1bab310c2293d01c1e17047ec87b37165f6e9]
+---
+ fs/fuse/inode.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/fs/fuse/inode.c b/fs/fuse/inode.c
+index a781167e3c422..bf5bfb61303af 100755
+--- a/fs/fuse/inode.c
++++ b/fs/fuse/inode.c
+@@ -120,8 +120,10 @@ static void fuse_i_callback(struct rcu_head *head)
+ static void fuse_destroy_inode(struct inode *inode)
+ {
+ 	struct fuse_inode *fi = get_fuse_inode(inode);
+-	BUG_ON(!list_empty(&fi->write_files));
+-	BUG_ON(!list_empty(&fi->queued_writes));
++	if (S_ISREG(inode->i_mode) && !is_bad_inode(inode)) {
++		WARN_ON(!list_empty(&fi->write_files));
++		WARN_ON(!list_empty(&fi->queued_writes));
++	}
+ 	mutex_destroy(&fi->mutex);
+ 	kfree(fi->forget);
+ 	call_rcu(&inode->i_rcu, fuse_i_callback);

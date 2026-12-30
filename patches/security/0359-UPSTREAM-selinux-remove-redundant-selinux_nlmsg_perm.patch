@@ -1,0 +1,133 @@
+From 92ac5cde0ea6fd263465a4f22de367d6b323b6dc Mon Sep 17 00:00:00 2001
+From: Huaisheng Ye <yehs1@lenovo.com>
+Date: Mon, 13 Jan 2020 23:03:31 +0800
+Subject: [PATCH 359/779] UPSTREAM: selinux: remove redundant
+ selinux_nlmsg_perm
+
+selinux_nlmsg_perm is used for only by selinux_netlink_send. Remove
+the redundant function to simplify the code.
+
+Fix a typo by suggestion from Stephen.
+
+Change-Id: Ied1607427e7862f9627724526818fa2d8885da04
+Signed-off-by: Huaisheng Ye <yehs1@lenovo.com>
+Acked-by: Stephen Smalley <sds@tycho.nsa.gov>
+Signed-off-by: Paul Moore <paul@paul-moore.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 3ffe7ef6b8c2dd82d658340d742e7f1deaf16cf8]
+[op9r-kernel: prerequisite of LineageOS commit 767086f9593b]
+---
+ security/selinux/hooks.c | 93 +++++++++++++++-------------------------
+ 1 file changed, 34 insertions(+), 59 deletions(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 245612edc4a66..eca400c0a6701 100755
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -5605,64 +5605,6 @@ static int selinux_tun_dev_open(void *security)
+ 	return 0;
+ }
+ 
+-static int selinux_nlmsg_perm(struct sock *sk, struct sk_buff *skb)
+-{
+-	int rc = 0;
+-	unsigned int msg_len;
+-	unsigned int data_len = skb->len;
+-	unsigned char *data = skb->data;
+-	struct nlmsghdr *nlh;
+-	struct sk_security_struct *sksec = sk->sk_security;
+-	u16 sclass = sksec->sclass;
+-	u32 perm;
+-
+-	while (data_len >= nlmsg_total_size(0)) {
+-		nlh = (struct nlmsghdr *)data;
+-
+-		/* NOTE: the nlmsg_len field isn't reliably set by some netlink
+-		 *       users which means we can't reject skb's with bogus
+-		 *       length fields; our solution is to follow what
+-		 *       netlink_rcv_skb() does and simply skip processing at
+-		 *       messages with length fields that are clearly junk
+-		 */
+-		if (nlh->nlmsg_len < NLMSG_HDRLEN || nlh->nlmsg_len > data_len)
+-			return 0;
+-
+-		rc = selinux_nlmsg_lookup(sclass, nlh->nlmsg_type, &perm);
+-		if (rc == 0) {
+-			rc = sock_has_perm(sk, perm);
+-			if (rc)
+-				return rc;
+-		} else if (rc == -EINVAL) {
+-			/* -EINVAL is a missing msg/perm mapping */
+-			pr_warn_ratelimited("SELinux: unrecognized netlink"
+-				" message: protocol=%hu nlmsg_type=%hu sclass=%s"
+-				" pid=%d comm=%s\n",
+-				sk->sk_protocol, nlh->nlmsg_type,
+-				secclass_map[sclass - 1].name,
+-				task_pid_nr(current), current->comm);
+-			if (enforcing_enabled(&selinux_state) &&
+-			    !security_get_allow_unknown(&selinux_state))
+-				return rc;
+-			rc = 0;
+-		} else if (rc == -ENOENT) {
+-			/* -ENOENT is a missing socket/class mapping, ignore */
+-			rc = 0;
+-		} else {
+-			return rc;
+-		}
+-
+-		/* move to the next message after applying netlink padding */
+-		msg_len = NLMSG_ALIGN(nlh->nlmsg_len);
+-		if (msg_len >= data_len)
+-			return 0;
+-		data_len -= msg_len;
+-		data += msg_len;
+-	}
+-
+-	return rc;
+-}
+-
+ #ifdef CONFIG_NETFILTER
+ 
+ static unsigned int selinux_ip_forward(struct sk_buff *skb,
+@@ -5991,7 +5933,40 @@ static unsigned int selinux_ipv6_postroute(void *priv,
+ 
+ static int selinux_netlink_send(struct sock *sk, struct sk_buff *skb)
+ {
+-	return selinux_nlmsg_perm(sk, skb);
++	int err = 0;
++	u32 perm;
++	struct nlmsghdr *nlh;
++	struct sk_security_struct *sksec = sk->sk_security;
++
++	if (skb->len < NLMSG_HDRLEN) {
++		err = -EINVAL;
++		goto out;
++	}
++	nlh = nlmsg_hdr(skb);
++
++	err = selinux_nlmsg_lookup(sksec->sclass, nlh->nlmsg_type, &perm);
++	if (err) {
++		if (err == -EINVAL) {
++			pr_warn_ratelimited("SELinux: unrecognized netlink"
++			       " message: protocol=%hu nlmsg_type=%hu sclass=%s"
++			       " pid=%d comm=%s\n",
++			       sk->sk_protocol, nlh->nlmsg_type,
++			       secclass_map[sksec->sclass - 1].name,
++			       task_pid_nr(current), current->comm);
++			if (!enforcing_enabled(&selinux_state) ||
++			    security_get_allow_unknown(&selinux_state))
++				err = 0;
++		}
++
++		/* Ignore */
++		if (err == -ENOENT)
++			err = 0;
++		goto out;
++	}
++
++	err = sock_has_perm(sk, perm);
++out:
++	return err;
+ }
+ 
+ static int ipc_alloc_security(struct kern_ipc_perm *perm,

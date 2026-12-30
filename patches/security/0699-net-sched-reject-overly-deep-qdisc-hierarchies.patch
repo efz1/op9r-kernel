@@ -1,0 +1,93 @@
+From cd41e2b564c429d2c4da61c50213a47a26a0c928 Mon Sep 17 00:00:00 2001
+From: Zijie Huang <milkory@outlook.com>
+Date: Fri, 21 Aug 2026 12:52:21 -0400
+Subject: [PATCH 699/779] net/sched: reject overly deep qdisc hierarchies
+
+[ Upstream commit dedd34b0f2310e28c5f6d4875cfbf4b7ed821c01 ]
+
+Deep qdisc hierarchies can lead to excessive recursion in qdisc tree
+walkers and exhaust the kernel stack. The existing loop check does not
+cover the create-and-graft path, so a hierarchy can still be extended by
+creating a new child qdisc below an already deep parent.
+
+Store the hierarchy depth in struct Qdisc and update it when qdiscs are
+grafted. Reject new child qdiscs once the parent is already at the maximum
+allowed depth.
+
+Fixes: 1da177e4c3f4 ("Linux-2.6.12-rc2")
+Cc: stable@vger.kernel.org
+Suggested-by: Jamal Hadi Salim <jhs@mojatatu.com>
+Reported-by: Vega <vega@nebusec.ai>
+Assisted-by: Codex:gpt-5.4
+Signed-off-by: Zijie Huang <milkory@outlook.com>
+Signed-off-by: Ren Wei <enjou1224z@gmail.com>
+Reviewed-by: Victor Nogueira <victor@mojatatu.com>
+Link: https://patch.msgid.link/1e9ab39597423fd5d13cfaaf52279b8ee3d9fc3c.1785434373.git.milkory@outlook.com
+Acked-by: Jamal Hadi Salim <jhs@mojatatu.com>
+Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+[ Dropped the `extack` argument from the `notify_and_destroy()` context line to match 5.15's 6-parameter version. ]
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+[uli: adapted to 4.19's nested if/else graft structure: depth check added
+ before cops->graft with plain return -e2big, depth assigned in the "if (!err)"
+ block instead of after the early-return error handling used by 5.10.]
+Assisted-by: SLTR:qwen-3.8-flash-next
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 7f91496c776897ef811a111895e1a7cc6441efda]
+---
+ include/net/sch_generic.h |  1 +
+ net/sched/sch_api.c       | 13 ++++++++++++-
+ 2 files changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/include/net/sch_generic.h b/include/net/sch_generic.h
+index d737a6a2600be..cf1537c822bd5 100755
+--- a/include/net/sch_generic.h
++++ b/include/net/sch_generic.h
+@@ -85,6 +85,7 @@ struct Qdisc {
+ 	struct hlist_node       hash;
+ 	u32			handle;
+ 	u32			parent;
++	int			depth;
+ 
+ 	struct netdev_queue	*dev_queue;
+ 
+diff --git a/net/sched/sch_api.c b/net/sched/sch_api.c
+index 03d46e0cb0b03..d61a67e72b409 100644
+--- a/net/sched/sch_api.c
++++ b/net/sched/sch_api.c
+@@ -936,6 +936,9 @@ static int qdisc_graft(struct net_device *dev, struct Qdisc *parent,
+ 	if (parent == NULL) {
+ 		unsigned int i, num_q, ingress;
+ 
++		if (new)
++			new->depth = 0;
++
+ 		ingress = 0;
+ 		num_q = dev->num_tx_queues;
+ 		if ((q && q->flags & TCQ_F_INGRESS) ||
+@@ -992,6 +995,11 @@ static int qdisc_graft(struct net_device *dev, struct Qdisc *parent,
+ 		    parent && !(parent->flags & TCQ_F_NOLOCK))
+ 			new->flags &= ~TCQ_F_NOLOCK;
+ 
++		if (new && parent->depth >= 7) {
++			NL_SET_ERR_MSG(extack, "Qdisc hierarchy is too deep");
++			return -E2BIG;
++		}
++
+ 		err = -EOPNOTSUPP;
+ 		if (cops && cops->graft) {
+ 			unsigned long cl = cops->find(parent, classid);
+@@ -1004,8 +1012,11 @@ static int qdisc_graft(struct net_device *dev, struct Qdisc *parent,
+ 				err = -ENOENT;
+ 			}
+ 		}
+-		if (!err)
++		if (!err) {
++			if (new)
++				new->depth = parent->depth + 1;
+ 			notify_and_destroy(net, skb, n, classid, old, new);
++		}
+ 	}
+ 	return err;
+ }

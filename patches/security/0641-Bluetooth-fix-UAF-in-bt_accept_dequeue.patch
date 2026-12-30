@@ -1,0 +1,112 @@
+From bd246ec9b91552b822eade26705523303962d234 Mon Sep 17 00:00:00 2001
+From: Yousef Alhouseen <alhouseenyousef@gmail.com>
+Date: Sun, 28 Jun 2026 02:23:05 +0200
+Subject: [PATCH 641/779] Bluetooth: fix UAF in bt_accept_dequeue()
+
+commit 4bd0b274054f2679f28b70222b607bb0afc3ab9a upstream.
+
+bt_accept_get() takes a temporary reference before dropping the accept
+queue lock. bt_accept_dequeue() currently drops that reference before
+bt_accept_unlink(), leaving only the queue reference.
+
+bt_accept_unlink() drops the queue reference. The subsequent
+sock_hold() therefore accesses freed memory if it was the final
+reference, as observed by KASAN during listening L2CAP socket cleanup.
+
+Retain the temporary queue-walk reference through unlink and hand it to
+the caller on success. Drop it explicitly on the closed and
+not-yet-connected paths.
+
+Fixes: ab1513597c6c ("Bluetooth: fix UAF in l2cap_sock_cleanup_listen() vs l2cap_conn_del()")
+Reported-by: syzbot+674ff7e4d7fdfd572afc@syzkaller.appspotmail.com
+Closes: https://syzkaller.appspot.com/bug?extid=674ff7e4d7fdfd572afc
+Cc: stable@vger.kernel.org
+Signed-off-by: Yousef Alhouseen <alhouseenyousef@gmail.com>
+Signed-off-by: Luiz Augusto von Dentz <luiz.von.dentz@intel.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+[uli: backport to 4.19; keep the temporary reference taken at the top of the
+ loop alive through bt_accept_unlink() and hand it to the caller, drop it on
+ the other paths]
+Assisted-by: SLTR:qwen-3.8
+Signed-off-by: Ulrich Hecht <uli@kernel.org>
+Reviewed-by: Pavel Machek <pavel@nabladev.com>
+
+[op9r-kernel: cherry-picked from LineageOS android_kernel_oneplus_sm8250 commit 11e073b5bde3ffc5be4c383105bab1be4f15f671]
+---
+ net/bluetooth/af_bluetooth.c | 22 ++++++++++------------
+ net/bluetooth/l2cap_sock.c   |  4 ++--
+ 2 files changed, 12 insertions(+), 14 deletions(-)
+
+diff --git a/net/bluetooth/af_bluetooth.c b/net/bluetooth/af_bluetooth.c
+index 568ce8a61099d..e38d6bc766bd1 100644
+--- a/net/bluetooth/af_bluetooth.c
++++ b/net/bluetooth/af_bluetooth.c
+@@ -231,7 +231,9 @@ struct sock *bt_accept_dequeue(struct sock *parent, struct socket *newsock)
+ 	list_for_each_entry_safe(s, n, &bt_sk(parent)->accept_q, accept_q) {
+ 		sk = (struct sock *)s;
+ 
+-		/* Prevent early freeing of sk due to unlink and sock_kill */
++		/* The reference taken here keeps sk alive across
++		 * bt_accept_unlink() below.
++		 */
+ 		sock_hold(sk);
+ 		lock_sock(sk);
+ 
+@@ -250,13 +252,11 @@ struct sock *bt_accept_dequeue(struct sock *parent, struct socket *newsock)
+ 			goto restart;
+ 		}
+ 
+-		/* sk is safely in the parent list so reduce reference count */
+-		sock_put(sk);
+-
+ 		/* FIXME: Is this check still needed */
+ 		if (sk->sk_state == BT_CLOSED) {
+ 			bt_accept_unlink(sk);
+ 			release_sock(sk);
++			sock_put(sk);
+ 			continue;
+ 		}
+ 
+@@ -266,21 +266,19 @@ struct sock *bt_accept_dequeue(struct sock *parent, struct socket *newsock)
+ 			if (newsock)
+ 				sock_graft(sk, newsock);
+ 
+-			/* Hand the caller a reference taken while sk is
+-			 * still locked.  bt_accept_unlink() just dropped
+-			 * the accept-queue reference; without this hold a
+-			 * concurrent teardown (e.g. l2cap_conn_del() ->
+-			 * l2cap_sock_kill()) could free sk between
+-			 * release_sock() and the caller using it.  Every
+-			 * caller drops this with sock_put() when done.
++			/* Hand the caller the reference taken at the top of
++			 * the loop; it keeps sk alive across
++			 * bt_accept_unlink() and any concurrent teardown
++			 * (e.g. l2cap_conn_del() -> l2cap_sock_kill()).
++			 * Every caller drops it with sock_put() when done.
+ 			 */
+-			sock_hold(sk);
+ 
+ 			release_sock(sk);
+ 			return sk;
+ 		}
+ 
+ 		release_sock(sk);
++		sock_put(sk);
+ 	}
+ 
+ 	return NULL;
+diff --git a/net/bluetooth/l2cap_sock.c b/net/bluetooth/l2cap_sock.c
+index 7de17913491eb..7d226a56d2938 100644
+--- a/net/bluetooth/l2cap_sock.c
++++ b/net/bluetooth/l2cap_sock.c
+@@ -1238,8 +1238,8 @@ static void l2cap_sock_cleanup_listen(struct sock *parent)
+ 
+ 	/* Close not yet accepted channels.
+ 	 *
+-	 * bt_accept_dequeue() now returns sk with an extra reference held
+-	 * (taken while sk was still locked) so a concurrent l2cap_conn_del()
++	 * bt_accept_dequeue() returns sk with its temporary queue-walk
++	 * reference held, so a concurrent l2cap_conn_del()
+ 	 * -> l2cap_sock_kill() cannot free sk under us.
+ 	 *
+ 	 * cleanup_listen() runs under the parent sk lock, so unlike
